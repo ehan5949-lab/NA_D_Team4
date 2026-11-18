@@ -1,0 +1,4 @@
+# Allowed libraries(허용된 라이브러리)
+numpy
+matplotlib
+scipy
