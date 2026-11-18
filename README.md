@@ -3,7 +3,6 @@
 **Topic:** Interpolation and Data Fitting
 
 
-# 복붙해서 결과 바로 검증하면 됩니다.
 ## Setup & Installation 
 Install the required packages before running the scripts:
 ```bash
