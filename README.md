@@ -2,7 +2,9 @@
 # MTH3019-2 Numerical Analysis Final Project (Set D)
 **Topic:** Interpolation and Data Fitting
 
-## Setup & Installation
+
+# 복붙해서 결과 바로 검증하면 됩니다.
+## Setup & Installation 
 Install the required packages before running the scripts:
 ```bash
 pip install -r requirements.txt
