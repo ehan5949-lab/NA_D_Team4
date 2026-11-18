@@ -8,6 +8,7 @@
 Install the required packages before running the scripts:
 ```bash
 pip install -r requirements.txt
+```
 
 ## 📁 Folder Structure
 - `data/`: US Census (1790-2010) and Puromycin datasets
