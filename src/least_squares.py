@@ -175,7 +175,7 @@ if __name__ == "__main__":
         "Normal Error:",
         np.max(np.abs(c_normal - c_numpy))
     )
-
+    
     print(
         "QR Error:",
         np.max(np.abs(c_qr - c_numpy))
