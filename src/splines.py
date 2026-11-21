@@ -1,1 +1,147 @@
 # D6: Cubic splines with Thomas solver (D6 스플라인 담당)
+import numpy as np
+
+
+def thomas_solve(a, b, c, d):
+    """
+    삼중대각선 연립방정식 Ax = d 를 O(n) 연산으로 해결하는 토마스 알고리즘.
+    - a: 하대각선 (길이 m, a[0]은 미사용)
+    - b: 주대각선 (길이 m)
+    - c: 상대각선 (길이 m, c[m-1]은 미사용)
+    - d: 우변 벡터 (길이 m)
+    """
+    m = len(d)
+    c_prime = np.zeros(m, dtype=float)
+    d_prime = np.zeros(m, dtype=float)
+    x = np.zeros(m, dtype=float)
+
+    # 1. 전진 소거 (Forward sweep)
+    c_prime[0] = c[0] / b[0]
+    d_prime[0] = d[0] / b[0]
+
+    for i in range(1, m):
+        denom = b[i] - a[i] * c_prime[i - 1]
+        if i < m - 1:
+            c_prime[i] = c[i] / denom
+        d_prime[i] = (d[i] - a[i] * d_prime[i - 1]) / denom
+
+    # 2. 후진 대입 (Back substitution)
+    x[-1] = d_prime[-1]
+    for i in range(m - 2, -1, -1):
+        x[i] = d_prime[i] - c_prime[i] * x[i + 1]
+
+    return x
+
+
+def cubic_spline_coeffs(x, y, bc_type="natural", fp_ends=None):
+    """
+    노드 (x, y)에 대해 각 소구간 [x_j, x_{j+1}]의 3차 다항식 계수 (a, b, c, d)를 계산.
+    S_j(t) = a_j + b_j*(t - x_j) + c_j*(t - x_j)^2 + d_j*(t - x_j)^3
+    """
+    x = np.asarray(x, dtype=float)
+    y = np.asarray(y, dtype=float)
+    n = len(x) - 1  # 소구간 개수 (노드 개수는 n+1개)
+    h = np.diff(x)  # 소구간 길이 h_j = x_{j+1} - x_j
+
+    lower = np.zeros(n + 1, dtype=float)
+    diag = np.zeros(n + 1, dtype=float)
+    upper = np.zeros(n + 1, dtype=float)
+    rhs = np.zeros(n + 1, dtype=float)
+
+    # 내부 노드 연립방정식 (j = 1, ..., n-1)
+    for j in range(1, n):
+        lower[j] = h[j - 1]
+        diag[j] = 2.0 * (h[j - 1] + h[j])
+        upper[j] = h[j]
+        rhs[j] = 6.0 * ((y[j + 1] - y[j]) / h[j] - (y[j] - y[j - 1]) / h[j - 1])
+
+    # 경계 조건 설정 (j = 0 및 j = n)
+    if bc_type == "natural":
+        diag[0] = 1.0
+        rhs[0] = 0.0
+        diag[n] = 1.0
+        rhs[n] = 0.0
+    elif bc_type == "clamped":
+        if fp_ends is None:
+            raise ValueError("Clamped 스플라인은 양 끝점 미분값 (fp_0, fp_n)이 필요합니다.")
+        fp_0, fp_n = fp_ends
+
+        diag[0] = 2.0 * h[0]
+        upper[0] = h[0]
+        rhs[0] = 6.0 * ((y[1] - y[0]) / h[0] - fp_0)
+
+        lower[n] = h[n - 1]
+        diag[n] = 2.0 * h[n - 1]
+        rhs[n] = 6.0 * (fp_n - (y[n] - y[n - 1]) / h[n - 1])
+    else:
+        raise ValueError("bc_type은 'natural' 또는 'clamped'만 가능합니다.")
+
+    # 토마스 알고리즘으로 이계도함수 벡터 M = [M_0, ..., M_n] 도출
+    M = thomas_solve(lower, diag, upper, rhs)
+
+    # 각 소구간의 다항식 계수 a_j, b_j, c_j, d_j 계산
+    a = y[:-1].copy()
+    c = M[:-1] / 2.0
+    b = (y[1:] - y[:-1]) / h - (h / 6.0) * (2.0 * M[:-1] + M[1:])
+    d = (M[1:] - M[:-1]) / (6.0 * h)
+
+    return a, b, c, d
+
+
+def evaluate_spline(x_nodes, coeffs, x_eval):
+    """
+    계산된 스플라인 계수를 이용해 임의의 평가점 x_eval에서 S(x_eval)을 계산.
+    """
+    a, b, c, d = coeffs
+    x_nodes = np.asarray(x_nodes, dtype=float)
+    x_eval = np.asarray(x_eval, dtype=float)
+    is_scalar = (x_eval.ndim == 0)
+    x_eval = np.atleast_1d(x_eval)
+
+    # 각 평가점이 속하는 소구간 인덱스 j 탐색
+    idx = np.searchsorted(x_nodes, x_eval, side="right") - 1
+    idx = np.clip(idx, 0, len(a) - 1)
+
+    dx = x_eval - x_nodes[idx]
+    # Horner 방법으로 부동소수점 반올림 오차 최소화
+    y_eval = a[idx] + dx * (b[idx] + dx * (c[idx] + dx * d[idx]))
+
+    return y_eval[0] if is_scalar else y_eval
+
+
+# ==============================================================================
+# D6 필수 검증 (Verification): 3차 다항식 복원 테스트 & SciPy 교차 검증
+# ==============================================================================
+if __name__ == "__main__":
+    from scipy.interpolate import CubicSpline
+
+    # 1. 임의의 3차 다항식 정의: f(x) = 3x^3 - 2x^2 + 5x - 1
+    f_cubic = lambda x: 3.0 * x**3 - 2.0 * x**2 + 5.0 * x - 1.0
+    fp_cubic = lambda x: 9.0 * x**2 - 4.0 * x + 5.0
+
+    x_nodes = np.linspace(-1.0, 2.0, 7)  # 7개 노드 (6개 구간)
+    y_nodes = f_cubic(x_nodes)
+
+    # 1,000개 이상의 촘촘한 평가 격자 생성 (Hint 1 준수)
+    x_grid = np.linspace(-1.0, 2.0, 1000)
+    y_true = f_cubic(x_grid)
+
+    # [검증 A] Clamped 스플라인 (실제 양 끝 기울기 제공 -> 3차 다항식을 기계 정밀도로 복원해야 함)
+    coeffs_clamped = cubic_spline_coeffs(
+        x_nodes, y_nodes, bc_type="clamped", fp_ends=(fp_cubic(-1.0), fp_cubic(2.0))
+    )
+    y_clamped = evaluate_spline(x_nodes, coeffs_clamped, x_grid)
+    err_clamped = np.max(np.abs(y_true - y_clamped))
+
+    # [검증 B] Natural 스플라인 (끝점 곡률 0 강제 -> SciPy reference와 일치 여부 확인)
+    coeffs_natural = cubic_spline_coeffs(x_nodes, y_nodes, bc_type="natural")
+    y_natural = evaluate_spline(x_nodes, coeffs_natural, x_grid)
+
+    cs_scipy_nat = CubicSpline(x_nodes, y_nodes, bc_type="natural")
+    cs_scipy_clm = CubicSpline(
+        x_nodes, y_nodes, bc_type=((1, fp_cubic(-1.0)), (1, fp_cubic(2.0)))
+    )
+
+    print(f"[검증 1] 3차 다항식 Clamped 복원 L_inf 오차 : {err_clamped:.2e}")
+    print(f"[검증 2] Clamped vs SciPy reference 차이 : {np.max(np.abs(y_clamped - cs_scipy_clm(x_grid))):.2e}")
+    print(f"[검증 3] Natural vs SciPy reference 차이 : {np.max(np.abs(y_natural - cs_scipy_nat(x_grid))):.2e}")
