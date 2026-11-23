@@ -46,15 +46,15 @@ def gauss_newton(res, jac, p0, args=(), maxit=100,
         # Calculate Gauss-Newton step using QR
         delta = householder_lstsq(J, -r)
       # Step Halving
-        t = 1.0
+        t = 1.0 #민감도 설정
         for j in range(max_halve + 1):
 
             p_new = p + t * delta
             r_new = res(p_new, *args)
             sse_new = r_new @ r_new
-            if np.isfinite(sse_new) and sse_new < sse:
+            if np.isfinite(sse_new) and sse_new < sse: #SSE가 유효하고 기존 SSE보다 적으면 종료
                 break
-            t = t / 2
+            t = t / 2 #그게 아니면 민감도를 줄임 (가우스 뉴턴의 핵심) STEP HAVING
         else:
             break
         # Update parameters
@@ -70,7 +70,7 @@ def gauss_newton(res, jac, p0, args=(), maxit=100,
 # 3. Models: Residual and Analytic Jacobian
 # --------------------------------------------------
 
-# Michaelis-Menten Model
+# Michaelis-Menten Model 모델
 
 def mm_model(p, s):
     return p[0] * s / (p[1] + s)
@@ -81,7 +81,7 @@ def mm_jac(p, s, v):
     J1 = s / (Km + s)
     J2 = -Vmax * s / (Km + s)**2
     return np.column_stack((J1, J2))
-# Logistic Model
+# Logistic Model 모델
 def logi_model(p, t):
     K, r, t0 = p
     return K / (1 + np.exp(-r * (t - t0)))
@@ -100,14 +100,14 @@ def logi_jac(p, t, P):
 # --------------------------------------------------
 
 def jacobian_error(res, jac, p, args, h=1e-6):
-    J = jac(p, *args)
+    J = jac(p, *args) #야코비안 계산
     J_num = np.zeros(J.shape)
-    for j in range(len(p)):
-        e = np.zeros(len(p))
+    for j in range(len(p)): #매개변수에 대한 미분
+        e = np.zeros(len(p)) #값이 0인 벡터 생성
         e[j] = h
         J_num[:, j] = (
             res(p + e, *args) - res(p - e, *args)
-        ) / (2 * h)
+        ) / (2 * h) #중앙 차분법을 이용한 편미분
     return np.max(np.abs(J - J_num))
 
 
