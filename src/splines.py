@@ -97,7 +97,7 @@ def cubic_spline_coeffs(x, y, bc_type="natural", fp_ends=None):
 
     return a, b, c, d
 
-
+# 3. 임의의 점에서 평가함수
 def evaluate_spline(x_nodes, coeffs, x_eval):
     """
     계산된 스플라인 계수를 이용해 임의의 평가점 x_eval에서 S(x_eval)을 계산.
@@ -120,12 +120,12 @@ def evaluate_spline(x_nodes, coeffs, x_eval):
 
 
 # ==============================================================================
-# D6 교차 검증 (Verification): 3차 다항식 복원 테스트 & SciPy 교차 검증
+# 4. D6 교차 검증: 3차 다항식 복원 테스트 & SciPy 교차 검증
 # ==============================================================================
 if __name__ == "__main__":
     from scipy.interpolate import CubicSpline
 
-    # 1. 테스트용 3차 다항식 정의: f(x) = 3x^3 - 2x^2 + 5x - 1
+    # 1. 임의의 테스트용 3차 다항식 : f(x) = 3x^3 - 2x^2 + 5x - 1
     f_cubic = lambda x: 3.0 * x**3 - 2.0 * x**2 + 5.0 * x - 1.0
     fp_cubic = lambda x: 9.0 * x**2 - 4.0 * x + 5.0
 
