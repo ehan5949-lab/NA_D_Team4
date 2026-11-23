@@ -2,7 +2,7 @@
 #2-261118 테스트
 #3-20261122 오류수정
 
-# 1. Householder QR least squares: min_c ||A c - b||_2  (own code)
+#1QR최소제
 
 
 import numpy as np
@@ -13,8 +13,8 @@ def householder_lstsq(A, b):
     m, n = A.shape
     for k in range(n):
         x = A[k:, k]
-        nx = np.linalg.norm(x)
-        if nx == 0.0:
+        nx = np.linalg.norm(x) # ∥x∥= 루투 각 원소의 제곱의 합
+        if nx == 0.0: # 열부분이 0이면 계산 종료
             continue
         v = x.copy()
         v[0] += (1.0 if x[0] >= 0 else -1.0) * nx     
@@ -26,99 +26,117 @@ def householder_lstsq(A, b):
         c[i] = (b[i] - A[i, i + 1:] @ c[i + 1:]) / A[i, i]
     return c
  
- 
 
-# 2. Gauss-Newton with step halving
+#2가우스뉴턴
+def gauss_newton(res, jac, p0, args=(), maxit=100, tol=1e-10):
 
-def gauss_newton(res, jac, p0, args=(), maxit=100, tol=1e-10,
-                 halving=True, max_halve=30):
-    """
-    Returns (p, history, info).
-    history : list of sums of squares, history[0] = SSE(p0).
-    info    : dict(converged, iters, steps) ; steps = accepted step lengths t per iteration.
-    """
     p = np.array(p0, dtype=float)
-    with np.errstate(all="ignore"):
-        r = res(p, *args)
-        sse = float(r @ r)
-        hist = [sse]
-        steps = []
-        converged = False
-        for _ in range(maxit):
-            J = jac(p, *args)
-            # column scaling (K ~ 100s, r ~ 0.01s): solve for scaled unknowns, then undo
-            d = np.linalg.norm(J, axis=0)
-            d[d == 0] = 1.0
-            delta = householder_lstsq(J / d, -r) / d     # min ||r + J delta||
-            if not np.all(np.isfinite(delta)):
-                break
- 
-            t = 1.0
-            accepted = False
-            for _ in range(max_halve + 1):
-                p_new = p + t * delta
-                r_new = res(p_new, *args)
-                sse_new = float(r_new @ r_new)
-                if not halving:                          # plain GN: always take the full step
-                    accepted = True
-                    break
-                if np.isfinite(sse_new) and sse_new < sse:
-                    accepted = True
-                    break
-                t /= 2.0
- 
-            if not accepted:                             # no decrease found: at a minimum (or stuck)
-                converged = np.linalg.norm(delta) < 1e-6 * (np.linalg.norm(p) + 1e-6)
-                break
- 
-            small = np.linalg.norm(t * delta) < tol * (np.linalg.norm(p) + tol)
-            p, r, sse = p_new, r_new, sse_new
-            hist.append(sse)
-            steps.append(t)
-            if not np.isfinite(sse):
-                break
-            if small:
-                converged = True
-                break
-    return p, hist, dict(converged=converged, iters=len(hist) - 1, steps=steps)
 
-  #완성코드본아닙니다. 내용이 많아서 일단 중간까지 작성하고 이어서 올릴게요 가우스뉴턴하고 qr분해 먼저 올립니다. + 이어서 올린건 아래에
+    r = res(p, *args)
+    sse = r @ r
 
-#---------------------------------------------------------------
-# 3. Models: residual and analytic Jacobian
-# ---------------------------------------------------------------
+    history = [sse]
+
+    for i in range(maxit):
+
+        J = jac(p, *args)
+
+        # Gauss-Newton step
+        delta = np.linalg.lstsq(J, -r, rcond=None)[0]
+
+        # Step halving
+        t = 1.0
+
+        while t > 1e-8:
+
+            p_new = p + t * delta
+            r_new = res(p_new, *args)
+            sse_new = r_new @ r_new
+
+            if sse_new < sse:
+                break
+
+            t = t / 2
+
+        # Stop if there is no improvement
+        if t <= 1e-8:
+            break
+
+        # Update parameters
+        p = p_new
+        r = r_new
+        sse = sse_new
+
+        history.append(sse)
+
+        # Convergence condition
+        if np.linalg.norm(t * delta) < tol:
+            break
+
+    return p, history
+
+
+#3야코비안
+# Michaelis-Menten model
 def mm_model(p, s):
     return p[0] * s / (p[1] + s)
- 
+
+
 def mm_res(p, s, v):
     return mm_model(p, s) - v
- 
+
+
 def mm_jac(p, s, v):
     Vmax, Km = p
-    return np.column_stack([s / (Km + s), -Vmax * s / (Km + s) ** 2])
- 
+
+    J1 = s / (Km + s)
+    J2 = -Vmax * s / (Km + s)**2
+
+    return np.column_stack((J1, J2))
+
+
+# Logistic model
 def logi_model(p, t):
     K, r, t0 = p
-    return K / (1.0 + np.exp(-r * (t - t0)))
- 
+
+    return K / (1 + np.exp(-r * (t - t0)))
+
+
 def logi_res(p, t, P):
     return logi_model(p, t) - P
- 
+
+
 def logi_jac(p, t, P):
     K, r, t0 = p
+
     M = logi_model(p, t)
     c = M * (K - M) / K
-    return np.column_stack([M / K, (t - t0) * c, -r * c])
- 
- 
+
+    J1 = M / K
+    J2 = (t - t0) * c
+    J3 = -r * c
+
+    return np.column_stack((J1, J2, J3))
+
+#4에러
 def jacobian_error(res, jac, p, args, h=1e-6):
-    """max |J_analytic - J_central_difference| (sanity check of the formulas)."""
-    p = np.array(p, dtype=float)
-    Jn = np.zeros((len(res(p, *args)), len(p)))
+
+    J = jac(p, *args)
+    J_num = np.zeros(J.shape)
+
     for j in range(len(p)):
-        e = np.zeros_like(p)
-        e[j] = h * max(1.0, abs(p[j]))
-        Jn[:, j] = (res(p + e, *args) - res(p - e, *args)) / (2 * e[j])
-    return np.max(np.abs(Jn - jac(p, *args)))
+
+        e = np.zeros(len(p))
+        e[j] = h
+
+        J_num[:, j] = (
+            res(p + e, *args) - res(p - e, *args)
+        ) / (2 * h)
+
+    return np.max(np.abs(J - J_num))
+
+
+
+
  
  
