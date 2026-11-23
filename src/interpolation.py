@@ -94,7 +94,7 @@ if __name__ == "__main__":
         err = np.max(np.abs(bary_eval(xn, runge(xn), weights(n), x_fine) - runge(x_fine)))
         print(f"  {name:10s}: max error = {err:.4f}")
 
-    # (4) SciPy와 비교 - 검증용
+    # (4) [참조] SciPy와 비교 - 검증용
     from scipy.interpolate import BarycentricInterpolator
     xn = chebyshev_nodes(10)
     mine = bary_eval(xn, runge(xn), chebyshev_weights(10), x_fine)
