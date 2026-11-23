@@ -56,7 +56,7 @@ $\omega_n=2^{-n}T_{n+1}$이다. $|T_{n+1}|\le1$이므로
 \boxed{\max_{[-1,1]}|\omega_n|=2^{-n}}
 \]
 
-이다 (Week 3의 minimax 정리).
+이다 (Week3 - minimax 정리).
 
 \emph{등간격 노드} $x_j=-1+jh$, $h=2/n$:
 $x\in[x_i,x_{i+1}]$이면 가장 가까운 두 인수의 곱은
