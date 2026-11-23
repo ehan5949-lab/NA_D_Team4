@@ -4,7 +4,7 @@ import numpy as np
 # 목표 : 주어진 점 사이들을 매끈하게 잇는 구간별 3차 다항식(Cubic Spline) 만들기
 # cubic_spline_coeffs (매끈하게 잇기 위한 연립방정식 삼중대각행렬 세우기
 # > 연립방정식(thomas_solve)을 On 정도의 빠른 속도로 풀어 각 점에서 곡률(M_j) 구하기
-#> evlaute_spline 구한 3차 다항식 계수 완성하고 원하는 x 값 대입해 함수값 계산
+# > evlaute_spline 구한 3차 다항식 계수 완성하고 원하는 x 값 대입해 함수값 계산
 
 # 1. 토마스 알고리즘으로 삼중대각선 연립방정식 계산 
 # 2. Natural & Clamped 구현
