@@ -11,36 +11,35 @@ import numpy as np
 # 1. Householder QR Least Squares
 # --------------------------------------------------
 
-def householder_lstsq(A, b):
-    A = np.array(A, dtype=float)
-    b = np.array(b, dtype=float)
-    m, n = A.shape
-    for k in range(n):
-        x = A[k:, k]
-        nx = np.linalg.norm(x)
-        if nx == 0.0:
-            continue
+def householder_lstsq(A, b): # Ax=b 풀기
+    A = np.array(A, dtype=float)#A를 실수형 행렬로 변환
+    b = np.array(b, dtype=float)#b를 실수형 벡터로 변환
+    m, n = A.shape #A의 크기를 저장
+    for k in range(n): #순서대로 열 부터 처리
+        x = A[k:, k] #열에서 선택하지 않은 부분의
+        nx = np.linalg.norm(x) #벡터 크기 계산
+        if nx == 0.0: #만약 벡터가 0이면
+            continue #무시함
         v = x.copy()
-        v[0] += (1.0 if x[0] >= 0 else -1.0) * nx
-        beta = 2.0 / (v @ v)
-        A[k:, k:] -= beta * np.outer(v, v @ A[k:, k:])
-        b[k:] -= beta * v * (v @ b[k:])
-    # Back substitution
-    c = np.zeros(n)
-    for i in range(n - 1, -1, -1):
+        v[0] += (1.0 if x[0] >= 0 else -1.0) * nx #복사 + 붙여넣기로 복사본 생성
+        beta = 2.0 / (v @ v) #계수
+        A[k:, k:] -= beta * np.outer(v, v @ A[k:, k:]) #A를 상삼각행렬 변환
+        b[k:] -= beta * v * (v @ b[k:]) #b에도 A처럼 적용
+    c = np.zeros(n) #해 저장 벡터 . 일단 비우기
+    for i in range(n - 1, -1, -1): #역순계산
         c[i] = (
-            b[i] - A[i, i+1:] @ c[i+1:]
-        ) / A[i, i]
+            b[i] - A[i, i+1:] @ c[i+1:] #연립장정식 풀기
+        ) / A[i, i] 
     return c
 # --------------------------------------------------
 # 2. Gauss-Newton with Step Halving
 # --------------------------------------------------
-def gauss_newton(res, jac, p0, args=(), maxit=100,
+def gauss_newton(res, jac, p0, args=(), maxit=100, 
                  tol=1e-10, max_halve=30):
-    p = np.array(p0, dtype=float)
+    p = np.array(p0, dtype=float) #배열 저장
     r = res(p, *args) #잔차벡터
     sse = r @ r #벡터크기
-    history = [sse] #sse저
+    history = [sse] #sse저장
     for i in range(maxit):
         # Calculate Jacobian
         J = jac(p, *args)
