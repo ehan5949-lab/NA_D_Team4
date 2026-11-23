@@ -29,93 +29,59 @@ def householder_lstsq(A, b):
 
 #2가우스뉴턴
 def gauss_newton(res, jac, p0, args=(), maxit=100, tol=1e-10):
-
     p = np.array(p0, dtype=float)
-
     r = res(p, *args)
     sse = r @ r
-
     history = [sse]
-
     for i in range(maxit):
-
         J = jac(p, *args)
-
         # Gauss-Newton step
         delta = np.linalg.lstsq(J, -r, rcond=None)[0]
-
         # Step halving
         t = 1.0
-
         while t > 1e-8:
-
             p_new = p + t * delta
             r_new = res(p_new, *args)
             sse_new = r_new @ r_new
-
             if sse_new < sse:
                 break
-
             t = t / 2
-
         # Stop if there is no improvement
         if t <= 1e-8:
             break
-
         # Update parameters
         p = p_new
         r = r_new
         sse = sse_new
-
         history.append(sse)
-
         # Convergence condition
         if np.linalg.norm(t * delta) < tol:
             break
-
     return p, history
-
-
 #3야코비안
 # Michaelis-Menten model
 def mm_model(p, s):
     return p[0] * s / (p[1] + s)
-
-
 def mm_res(p, s, v):
     return mm_model(p, s) - v
-
-
 def mm_jac(p, s, v):
     Vmax, Km = p
-
     J1 = s / (Km + s)
     J2 = -Vmax * s / (Km + s)**2
-
     return np.column_stack((J1, J2))
-
-
 # Logistic model
 def logi_model(p, t):
     K, r, t0 = p
-
     return K / (1 + np.exp(-r * (t - t0)))
-
-
 def logi_res(p, t, P):
     return logi_model(p, t) - P
-
-
 def logi_jac(p, t, P):
     K, r, t0 = p
-
     M = logi_model(p, t)
     c = M * (K - M) / K
-
     J1 = M / K
     J2 = (t - t0) * c
     J3 = -r * c
-
     return np.column_stack((J1, J2, J3))
 
 #4에러
@@ -123,16 +89,12 @@ def jacobian_error(res, jac, p, args, h=1e-6):
 
     J = jac(p, *args)
     J_num = np.zeros(J.shape)
-
     for j in range(len(p)):
-
         e = np.zeros(len(p))
         e[j] = h
-
         J_num[:, j] = (
             res(p + e, *args) - res(p - e, *args)
         ) / (2 * h)
-
     return np.max(np.abs(J - J_num))
 
 
