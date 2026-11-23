@@ -1,1 +1,85 @@
-D3 유도 (overleaf 코드)
+\documentclass[10pt,a4paper]{article}
+
+\usepackage[hangul]{kotex}
+\usepackage{amsmath,amssymb}
+\usepackage[margin=25mm]{geometry}
+
+\begin{document}
+
+\subsection*{D3: Linear Least Squares, Conditioning, and LOOCV}
+
+$m$차 다항식 $p_m(t)=\sum_{k=0}^{m}c_kt^k$에 대해
+Vandermonde 행렬 $V\in\mathbb{R}^{N\times(m+1)}$은
+
+\[
+V=
+\begin{pmatrix}
+1&t_1&\cdots&t_1^m\\
+\vdots&\vdots&\ddots&\vdots\\
+1&t_N&\cdots&t_N^m
+\end{pmatrix}
+\]
+
+이다. 최소제곱 목적함수를 미분하면
+\[
+\begin{aligned}
+S(c)&=\|Vc-y\|_2^2,\\
+\nabla S(c)&=2V^T(Vc-y)=0\\
+&\Longrightarrow \boxed{V^TVc=V^Ty}.
+\end{aligned}
+\]
+
+Householder 반사에서
+$s=\operatorname{sign}(x_1)$
+($x_1=0$이면 $s=1$)로 두고,
+영벡터가 아닌 $x$에 대해
+$v=x+s\|x\|_2e_1$을 정의하면
+
+\[
+H=I-2\frac{vv^T}{v^Tv},
+\qquad
+Hx=-s\|x\|_2e_1.
+\]
+
+반사를 반복하여 $V=QR$을 얻으며,
+$Q^TQ=I$이고 $R$은 상삼각행렬이다.
+따라서 최소제곱 해는
+
+\[
+\boxed{Rc=Q^Ty}
+\]
+
+를 후진 대입하여 구한다.
+
+$V$의 열들이 선형독립이면,
+$V^TV$의 고유값은 $V$의 특이값의
+제곱이므로
+
+\[
+\boxed{
+\operatorname{cond}_2(V^TV)
+=\operatorname{cond}_2(V)^2
+}
+\]
+
+이다. QR 분해는 $V^TV$를 직접 계산하지 않아
+조건수 제곱에 따른 불안정성을 피할 수 있다.
+또한 $\tau=(t-1900)/110$으로 치환하면
+$t\in[1790,2010]$이 $\tau\in[-1,1]$로 변하여
+Vandermonde 행렬의 조건수를 개선할 수 있다.
+
+LOOCV는 $i$번째 자료를 제외한
+나머지 자료로 피팅한 모델의 예측값을
+$\hat y_{(-i)}$라 할 때,
+
+\[
+\boxed{
+E_{\mathrm{LOOCV}}
+=\frac{1}{N}\sum_{i=1}^{N}
+(y_i-\hat y_{(-i)})^2
+}
+\]
+
+로 정의하며, 이를 다항식 차수 선택에 이용한다.
+
+\end{document}
