@@ -1,7 +1,13 @@
 # Allowed libraries(허용된 라이브러리) - 어길 시 0점
 numpy
 matplotlib
+
+# Reference 목적으로만 (제한된 허용) - 사용 시 명시
 scipy
+lstsq, cond, eigvalsh 및 scipy.interpolat (numpy.linalg)
+scipy.optimize (curve_fit)
+
+# Not allowed
 
 # ==================================================================
 # 요구사항 (6p) - 어길 시 0점
