@@ -1,4 +1,4 @@
-# NLA_D
+# NA_D
 # MTH3019-2 Numerical Analysis Final Project (Set D)
 **Topic:** Interpolation and Data Fitting
 
