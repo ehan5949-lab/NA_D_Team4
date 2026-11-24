@@ -4,7 +4,12 @@ matplotlib
 
 # Reference 목적으로만 (제한된 허용) - 사용 시 명시
 scipy
-lstsq, cond, eigvalsh 및 scipy.interpolat (numpy.linalg)
+
+ #(numpy.linalg)
+lstsq
+cond
+eigvalsh
+scipy.interpolat
 scipy.optimize (curve_fit)
 
 # Not allowed
