@@ -12,7 +12,14 @@ eigvalsh
 scipy.interpolat
 scipy.optimize (curve_fit)
 
-# Not allowed
+# Not allowed - 엄격 금지
+library interpolants
+spline builders
+QR
+nonlinear fitting routines
+
+
+
 
 # ==================================================================
 # 요구사항 (6p) - 어길 시 0점
