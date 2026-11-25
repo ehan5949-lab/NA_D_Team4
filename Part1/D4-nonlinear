@@ -1,5 +1,3 @@
-D4 유도 (overleaf 코드)
-
 
 \documentclass[a4paper, 10pt]{article}
 \usepackage{amsmath}
