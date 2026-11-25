@@ -22,6 +22,9 @@ FIG_DIR = os.path.join(BASE_DIR, "figures")
 os.makedirs(FIG_DIR, exist_ok=True)
 ```
 ---
+## ✅ 스크립트별 정상 실행 기준
+
+각 스크립트를 실행(`python scripts/파일명.py`)했을 때 아래 결과물이 에러 없이 생성·출력되면 정상입니다.
 
 ## ✅ 정상 실행 기준 (실행 시 아래 결과물이 나오면 정상입니다)
 
