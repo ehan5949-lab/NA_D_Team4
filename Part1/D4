@@ -1,1 +1,62 @@
 D4 유도 (overleaf 코드)
+
+
+\documentclass[a4paper, 10pt]{article}
+\usepackage{amsmath}
+
+\begin{document}
+
+\section{Gauss-Newton Method: Linearized Least Squares Step}
+
+% 1. 비선형 목적 함수 정의
+% 잔차 벡터 r(p)의 제곱 합을 최소화하는 파라미터 변화량 d를 찾습니다.
+\begin{equation}
+\min_{\mathbf{d}} S(\mathbf{p} + \mathbf{d}) = \min_{\mathbf{d}} \frac{1}{2} \|\mathbf{r}(\mathbf{p} + \mathbf{d})\|^2
+\end{equation}
+
+% 2. 1차 테일러 급수 선형화
+% 파라미터 p에 작은 변화량 d를 더했을 때의 잔차를 야코비 행렬 J(p)를 이용해 선형화합니다.
+\begin{equation}
+\mathbf{r}(\mathbf{p} + \mathbf{d}) \approx \mathbf{r}(\mathbf{p}) + \mathbf{J}(\mathbf{p})\mathbf{d}
+\end{equation}
+
+% 3. 선형화된 최소제곱 문제 표기
+% 선형화된 근사식을 목적 함수에 대입한 형태입니다.
+\begin{equation}
+\min_{\mathbf{d}} \frac{1}{2} \|\mathbf{r}(\mathbf{p}) + \mathbf{J}(\mathbf{p})\mathbf{d}\|^2
+\end{equation}
+
+
+\section{Lineweaver-Burk Transformation: First-Order Error Approximation}
+
+% 1. 오차가 포함된 측정 속도 정의
+% 실제 반응 속도 v에 실험 오차 e가 더해진 측정값입니다.
+\begin{equation}
+v_{\text{obs}} = v + e
+\end{equation}
+
+% 2. 역수 변환 함수 정의
+% 리안위버-벌크 변환을 위해 역수 함수를 정의합니다.
+\begin{equation}
+f(v) = \frac{1}{v}
+\end{equation}
+
+% 3. 1차 테일러 급수 전개
+% v 주변에서 오차 e만큼 변했을 때의 함숫값 f(v + e)를 1차 항까지 근사합니다.
+\begin{equation}
+f(v + e) \approx f(v) + f'(v)e
+\end{equation}
+
+% 4. 도함수 계산
+% 역수 함수의 1차 도함수를 구합니다.
+\begin{equation}
+f'(v) = \frac{d}{dv}\left(\frac{1}{v}\right) = -\frac{1}{v^2}
+\end{equation}
+
+% 5. 최종 1차 오차 근사식 도출
+% 원래 함수와 도함수를 대입하여 변환된 공간에서의 오차 증폭(1/v^2)을 확인합니다.
+\begin{equation}
+\frac{1}{v + e} \approx \frac{1}{v} - \frac{e}{v^2}
+\end{equation}
+
+\end{document}
