@@ -1,5 +1,5 @@
 # D10: Cubic spline convergence and Runge function comparison
-# src/splines.py를 불러와 $e^x$ 수렴 기울기(2 vs 4)와 룽게 함수 비교를 돌리는 코드
+# src/splines.py를 불러와 e^x 수렴 기울기(2 vs 4)와 룽게 함수 비교를 돌리는 코드
 
 import os
 import sys
