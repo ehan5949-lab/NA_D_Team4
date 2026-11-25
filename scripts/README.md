@@ -33,7 +33,7 @@ os.makedirs(FIG_DIR, exist_ok=True)
 
 | 파일명 | 정상 실행 결과물 |
 | :--- | :--- |
-| **`verify_part2.py`** | 터미널에 D5~D8 검증 오차($\approx 10^{-15}$) 출력 |
+| **`verify_part2.py`** | 터미널에 D5~D8 검증 오차(approx 10^{-15}) 출력 |
 | **`fig01_runge.py`** | `figures/fig01_runge.png` 저장 (그림 2개) |
 | **`fig02_spline.py`** | `figures/fig02_spline.png` 저장 (그림 2개) |
 | **`tab01_conditioning.py`** | 터미널에 보고서 표(Table 1)용 숫자 출력 *(그림 없음)* |
