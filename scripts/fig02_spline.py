@@ -1,3 +1,5 @@
+# D10: Cubic spline convergence and Runge function comparison
+
 import os
 import sys
 import numpy as np
