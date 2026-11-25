@@ -23,7 +23,7 @@ os.makedirs(FIG_DIR, exist_ok=True)
 
 ---
 
-## ✅ 스크립트별 정상 실행 기준 (Expected Outputs)
+## ✅ 스크립트별 정상 실행 기준
 
 각 스크립트를 실행(`python scripts/파일명.py`)했을 때 아래 결과물이 에러 없이 생성·출력되면 정상입니다.
 
