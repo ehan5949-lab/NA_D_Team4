@@ -2,9 +2,8 @@
 numpy
 matplotlib
 
-# Reference 목적으로만 (제한된 허용) - 사용 시 명시
+# Reference 목적(제한된 허용) - 사용 시 명시
 scipy
-
  #(numpy.linalg)
 lstsq
 cond
