@@ -10,6 +10,10 @@ pip install -r requirements.txt
 ```
 
 ## 📁 Folder Structure
-- `data/`: US Census (1790-2010) and Puromycin datasets
+- `Overleaf_Part1/` : LaTeX source files for Part I theoretical derivations (D1–D4)
+- `Overleaf_Part3/` : LaTeX source files for Part III numerical experiments and analysis (D9–D14)
+- `Challenge_Part4/` : Extension task materials and code for Part IV challenge
+-  `data/`: US Census (1790-2010) and Puromycin datasets
 - `src/`: Pure Python/NumPy implementations of numerical methods (D5-D8)
 - `scripts/`: Scripts to reproduce figures and tables in the report (D9-D14)
+- `figures/` : Generated high-resolution plots (`.png`) included in the final report
