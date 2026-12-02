@@ -203,3 +203,19 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+# ========================================================================================
+# [D14] US Census (1790-2010): Logistic Growth Fit & Cross-Check (Original-Scale SSE)
+# ========================================================================================
+# Method                           |        K |        r |       t0 |  Train SSE | Iter
+# ----------------------------------------------------------------------------------------
+# Gauss-Newton                     |   483.80 |  0.02083 |  1984.94 |     520.28 |    9
+# Partially Linear + GoldenSec     |   398.10 |  0.02521 |  1963.95 |    1310.32 |   1D
+# ========================================================================================
+#
+# --- 2020 Extrapolation Comparison (Reference Actual 2020 = 331.449 million) ---
+# Logistic (Gauss-Newton)   : Pred = 326.514 | Abs Error =  4.935 (1.49%)
+# Logistic (Golden-Section) : Pred = 320.167 | Abs Error = 11.282
+# Polynomial (LOOCV m=3)    : Pred = 339.521 | Abs Error =  8.072 (2.44%), Train SSE = 143.75
+#
+# Saved report figure to: C:\Users\한은이\Desktop\NA_D_Team4-1\figures\fig05_logistic.png
