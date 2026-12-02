@@ -15,7 +15,7 @@ FIG_DIR = os.path.join(BASE_DIR, "figures")
 os.makedirs(FIG_DIR, exist_ok=True)
 
 # --------------------------------------------------
-# D8에서 구현한 함수 가져오는 과정 (src/ D4.8.13.14 - fig04_puromycin.py)
+# D8에서 구현한 함수 가져오는 과정 (src.figD13_puromycin.py)
 # --------------------------------------------------
 from src.nonlinear.py import (
     householder_lstsq,
@@ -46,7 +46,7 @@ def main():
     sse_lb = np.sum(mm_res(p_lb, s, v) ** 2)  # 반드시 원본 v 기준 SSE 계산
 
     # --------------------------------------------------
-    # 2. Gauss-Newton 피팅 (Lineweaver-Burk 추정치에서 시작)
+    # 2. Gauss-Newton 피팅 (Lineweaver-Burk 추정치를 초기값으로 사용)
     # --------------------------------------------------
     p_gn, hist_gn, conv_gn = gauss_newton(
         mm_res, mm_jac, p_lb, args=(s, v), halving=True
