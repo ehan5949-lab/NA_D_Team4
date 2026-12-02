@@ -155,3 +155,17 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+# 검증 결과 (vs에서 직접 불러옴)
+# ========================================================================================
+# [D13] Puromycin Data: Lineweaver-Burk vs Gauss-Newton (Original-Scale SSE)
+# ========================================================================================
+# Method                             |       Vmax |         Km |   SSE (in v) | Iter | Status
+# ----------------------------------------------------------------------------------------
+# Lineweaver-Burk (Linear)           |   195.8027 |   0.048407 |      1920.64 |    - | Direct
+# Gauss-Newton (from LB)             |   212.6837 |   0.064121 |      1195.45 |    9 | Converged (True)
+# GN (from (100,1), Halving)         |   212.6837 |   0.064121 |      1195.45 |   14 | Converged (True)
+# GN (from (100,1), No Halving)      |   Diverged |   Diverged |     2.35e+14 |   15 | Diverged
+# ========================================================================================
+# -> SSE 감소율 (Gauss-Newton vs Lineweaver-Burk): 37.76%
+# Saved figure to: C:\Users\한은이\Desktop\NA_D_Team4-1\figures\fig04_puromycin.png
