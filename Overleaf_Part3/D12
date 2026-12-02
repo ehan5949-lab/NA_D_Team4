@@ -1,1 +1,59 @@
+\subsection{D12: Model Order Selection and Extrapolation}
+Figure~\ref{fig:d12}는 차수 $m$에 따른 학습 오차와 LOOCV 오차의 변화(왼쪽)와 피팅 곡선의 2030년까지의 외삽(오른쪽)을 나타내며,
+Table~\ref{tab:d12}은 각 차수별 오차와 2020년(실제값: 331.449) 및 2030년 외삽 예측 결과를 보여준다.
+학습 오차는 $\|Vc-y\|_2/\sqrt N$이고, LOOCV 오차는
+$\bigl(\frac1N\sum_i (y_i-\hat y_{(-i)})^2\bigr)^{1/2}$이며,
+$\hat y_{(-i)}$는 $i$번째 점을 뺀 22개 점으로 피팅한 다항식의 $t_i$에서의 예측값이다.
+두 값은 모두 백만 명 단위의 RMS 오차이다.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.48\textwidth]{figures/d12_loocv.png}\hfill
+\includegraphics[width=0.49\textwidth]{figures/d12_extrapolation.png}
+\caption{Training vs LOOCV RMS error across polynomial degrees $m=1,\dots,12$; dashed line: chosen $m=3$ (left).
+Fits for $m=1,3,8,11$ extrapolated to 2030 (right).}
+\label{fig:d12}
+\end{figure}
+
+\begin{table}[h]
+\centering
+\caption{Training and LOOCV RMS errors, and extrapolation predictions for 2020 (held-out actual: 331.449) and 2030 across polynomial degrees (millions).}
+\label{tab:d12}
+\small
+\begin{tabular}{cccccc}
+\toprule
+\textbf{Degree ($m$)} & \textbf{Train RMS} & \textbf{LOOCV RMS} & \textbf{2020 Prediction} & \textbf{2020 Abs. Error} & \textbf{2030 Prediction} \\
+\midrule
+1 & 26.742 & 30.267 & 267.2 & 64.2 & 280.8 \\
+2 & 2.825 & 3.246 & 335.0 & 3.6 & 365.5 \\
+\textbf{3 (Chosen)} & \textbf{2.500} & \textbf{2.898} & \textbf{339.5} & \textbf{8.1} & \textbf{372.3} \\
+4 & 2.405 & 3.013 & 342.7 & 11.2 & 378.1 \\
+5 & 2.398 & 3.425 & 343.8 & 12.4 & 380.7 \\
+6 & 2.159 & 3.069 & 334.3 & 2.9 & 354.6 \\
+7 & 2.150 & 3.519 & 331.8 & 0.3 & 346.1 \\
+8 & 1.989 & 5.055 & 348.5 & 17.1 & 413.0 \\
+9 & 1.926 & 13.771 & 364.8 & 33.4 & 490.4 \\
+10 & 1.819 & 25.770 & 330.2 & 1.2 & 297.2 \\
+11 & 1.285 & 23.387 & 205.8 & 125.6 & $-511.2$ \\
+12 & 1.038 & 14.006 & 69.7 & 261.7 & $-1532.0$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Choice of $m$.}
+학습 오차는 $m$에 대해 단조 감소한다(26.742 $\to$ 1.038).
+$m$차 다항식의 집합은 $(m+1)$차 다항식의 집합에 포함되므로 당연한 결과이며, 학습 오차만으로는 차수를 정할 수 없다.
+반면 LOOCV 오차는 $m=3$에서 최소(2.898)가 된 뒤 $m\ge8$에서 급격히 커진다(5.055, 13.771, 25.770).
+고차 다항식이 추세가 아니라 데이터의 잡음까지 따라가는 과적합이 일어나기 때문이다.
+따라서 LOOCV가 최소인 $m=3$을 선택한다. 다만 $m=2,4,6$의 LOOCV도 3.0 안팎으로 최솟값과 비슷하여 이들 사이의 차이는 크지 않다.
+
+\paragraph{Extrapolation.}
+선택한 $m=3$은 2020년을 339.5로 예측하여 오차가 8.1(약 2.4\%)이다.
+과적합된 고차 다항식은 데이터 범위 밖에서 크게 벗어나며, $m=11$과 $m=12$는 2020년 오차가 각각 125.6, 261.7이고
+2030년 인구를 음수로 예측한다($m=11$은 Figure~\ref{fig:d12} 오른쪽).
+한편 2020년 오차만 보면 $m=7$(0.3)과 $m=10$(1.2)이 가장 작지만, $m=10$은 LOOCV 오차가 25.770으로 매우 크고
+2030년을 2020년보다 작은 297.2로 예측하는 등 추세와 맞지 않는다.
+즉 한 시점의 외삽 오차가 작은 것은 우연일 수 있으므로, 차수는 하나의 검증점이 아니라 LOOCV로 골라야 한다.
+또한 LOOCV는 데이터 범위 안의 예측력을 재는 것이므로, 선택한 $m=3$의 다항식도 데이터에서 멀어질수록 외삽 오차가 커질 수 있다.
+다항식은 성장이 포화되는 구조를 갖지 않으므로, 이는 D14의 로지스틱 모델과 비교하는 근거가 된다.
 
