@@ -15,9 +15,9 @@ FIG_DIR = os.path.join(BASE_DIR, "figures")
 os.makedirs(FIG_DIR, exist_ok=True)
 
 # --------------------------------------------------
-# D8에서 구현한 함수 불러오기 (src/ D4.8.13.14 - fig04_puromycin.py)
+# D8에서 구현한 함수 가져오는 과정 (src/ D4.8.13.14 - fig04_puromycin.py)
 # --------------------------------------------------
-from src.d08_gauss_newton import (
+from src/(D8)nonlinear.py import (
     householder_lstsq,
     gauss_newton,
     mm_model,
