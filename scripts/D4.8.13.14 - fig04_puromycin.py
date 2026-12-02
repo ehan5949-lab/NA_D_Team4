@@ -17,7 +17,7 @@ os.makedirs(FIG_DIR, exist_ok=True)
 # --------------------------------------------------
 # D8에서 구현한 함수 가져오는 과정 (src/ D4.8.13.14 - fig04_puromycin.py)
 # --------------------------------------------------
-from src/(D8)nonlinear.py import (
+from src.nonlinear.py import (
     householder_lstsq,
     gauss_newton,
     mm_model,
