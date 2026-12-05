@@ -1,92 +1,92 @@
 # D10: Spline convergence (D10 스플라인 수렴 담당)
 # natural / clamped 3차 스플라인의 오차 차수 측정, f_R 스플라인 vs 다항식 비교
- 
- 
+
+
 import numpy as np
 import matplotlib.pyplot as plt
 from D9_beginner import max_error as poly_max_error, GRID as GRID_RUNGE #D9의 다항식 보간 최대 오차, 평가 격자(2001점)
- 
- 
+
+
 # --------------------------------------------------
 # 1. Test Functions
 # --------------------------------------------------
- 
+
 def g(x):
     return np.exp(x) #g(x) = e^x
- 
+
 def dg(x):
     return np.exp(x) #g'(x) = e^x
- 
+
 def f_runge(x):
     return 1.0 / (1.0 + 25.0 * x**2) #Runge 함수
- 
+
 def df_runge(x):
     return -50.0 * x / (1.0 + 25.0 * x**2)**2 #Runge 함수의 도함수 (clamped 끝 기울기용)
- 
- 
+
+
 # --------------------------------------------------
 # 2. Thomas Algorithm
 # --------------------------------------------------
- 
+
 def thomas_solve(a, b, c, d): #삼중대각 a_i x_{i-1} + b_i x_i + c_i x_{i+1} = d_i 풀기
     a = np.asarray(a, dtype=float) #아래 대각선 (a[0]은 사용 안 함)
     b = np.asarray(b, dtype=float) #주 대각선
     c = np.asarray(c, dtype=float) #위 대각선 (c[-1]은 사용 안 함)
     d = np.asarray(d, dtype=float) #우변
- 
+
     n = len(d)
     cp = np.zeros(n) #c'
     dp = np.zeros(n) #d'
- 
+
     if abs(b[0]) < 1e-14:
         raise ValueError("Singular system")
- 
+
     cp[0] = c[0] / b[0]
     dp[0] = d[0] / b[0]
- 
+
     for i in range(1, n): #전진 소거
         denom = b[i] - a[i] * cp[i - 1]
- 
+
         if abs(denom) < 1e-14:
             raise ValueError("Singular system")
- 
+
         cp[i] = c[i] / denom
         dp[i] = (d[i] - a[i] * dp[i - 1]) / denom
- 
+
     x = np.zeros(n)
     x[-1] = dp[-1] #마지막 미지수는 바로 결정
- 
+
     for i in range(n - 2, -1, -1): #후진 대입
         x[i] = dp[i] - cp[i] * x[i + 1]
- 
+
     return x
- 
- 
+
+
 # --------------------------------------------------
 # 3. Cubic Spline: 이계도함수 M_i 구하기
 # --------------------------------------------------
- 
+
 def spline_moments(x, y, bc, dfa=0.0, dfb=0.0): #bc = "natural" 또는 "clamped"
     x = np.asarray(x, dtype=float)
     y = np.asarray(y, dtype=float)
- 
+
     n = len(x) - 1 #구간 개수
     if n < 2:
         raise ValueError("Not enough nodes")
- 
+
     h = np.diff(x) #구간 길이 h_i
     slope = np.diff(y) / h #구간별 기울기 (y_{i+1}-y_i)/h_i
- 
+
     a = np.zeros(n + 1)
     b = np.zeros(n + 1)
     c = np.zeros(n + 1)
     d = np.zeros(n + 1)
- 
+
     a[1:n] = h[:-1] #안쪽 점: 기울기 연속 조건
     b[1:n] = 2.0 * (h[:-1] + h[1:])
     c[1:n] = h[1:]
     d[1:n] = 6.0 * (slope[1:] - slope[:-1])
- 
+
     if bc == "natural": #M_0 = M_n = 0
         b[0] = 1.0
         c[0] = 0.0
@@ -94,7 +94,7 @@ def spline_moments(x, y, bc, dfa=0.0, dfb=0.0): #bc = "natural" 또는 "clamped"
         a[n] = 0.0
         b[n] = 1.0
         d[n] = 0.0
- 
+
     elif bc == "clamped": #s'(x_0) = dfa, s'(x_n) = dfb
         b[0] = 2.0 * h[0]
         c[0] = h[0]
@@ -102,123 +102,123 @@ def spline_moments(x, y, bc, dfa=0.0, dfb=0.0): #bc = "natural" 또는 "clamped"
         a[n] = h[-1]
         b[n] = 2.0 * h[-1]
         d[n] = 6.0 * (dfb - slope[-1])
- 
+
     else:
         raise ValueError("Unknown boundary condition")
- 
+
     return thomas_solve(a, b, c, d)
- 
- 
+
+
 # --------------------------------------------------
 # 4. Spline 계산 (searchsorted + Horner)
 # --------------------------------------------------
- 
+
 def evaluate_spline(xe, x, y, M):
     xe = np.asarray(xe, dtype=float)
     x = np.asarray(x, dtype=float)
     y = np.asarray(y, dtype=float)
- 
+
     n = len(x) - 1
- 
+
     idx = np.searchsorted(x, xe, side="right") - 1 #xe가 속한 구간 번호
     idx = np.clip(idx, 0, n - 1) #끝점(x = x_n)은 마지막 구간으로
- 
+
     h = x[idx + 1] - x[idx]
     t = xe - x[idx] #구간 왼쪽 끝에서의 거리
- 
+
     a = y[idx] #구간별 3차식 a + b t + c t^2 + d t^3 의 계수
     b = (y[idx + 1] - y[idx]) / h - h * (2.0 * M[idx] + M[idx + 1]) / 6.0
     c = M[idx] / 2.0
     d = (M[idx + 1] - M[idx]) / (6.0 * h)
- 
+
     return a + t * (b + t * (c + t * d)) #Horner 방법
- 
- 
+
+
 # --------------------------------------------------
 # 5. 최대 오차 계산
 # --------------------------------------------------
- 
+
 def spline_max_error(func, dfunc, a, b, N, bc, xe): #[a,b]를 N개 구간으로 나눈 등간격 노드
     x = np.linspace(a, b, N + 1)
     y = func(x)
- 
+
     M = spline_moments(x, y, bc, dfunc(a), dfunc(b))
- 
+
     return np.max(np.abs(func(xe) - evaluate_spline(xe, x, y, M)))
- 
+
 def local_slopes(err): #h를 절반으로 줄일 때의 기울기 log2(이전 오차 / 현재 오차)
     err = np.asarray(err, dtype=float)
- 
+
     return np.log2(err[:-1] / err[1:])
- 
- 
+
+
 # --------------------------------------------------
 # 6. 알고리즘 검증
 # --------------------------------------------------
- 
+
 def verify():
     print("[검증] 3차 다항식 f(x) = 3x^3 - 2x^2 + 5x - 1, [-1, 2], 6개 구간")
- 
+
     f = lambda x: 3.0 * x**3 - 2.0 * x**2 + 5.0 * x - 1.0
     df = lambda x: 9.0 * x**2 - 4.0 * x + 5.0 #f'(-1) = 18, f'(2) = 33
- 
+
     xe = np.linspace(-1.0, 2.0, 1000) #평가 격자
- 
+
     err_clamped = spline_max_error(f, df, -1.0, 2.0, 6, "clamped", xe)
     err_natural = spline_max_error(f, df, -1.0, 2.0, 6, "natural", xe)
- 
+
     print("  Clamped 최대 오차:", err_clamped) #반올림 수준이어야 한다
     print("  Natural 최대 오차:", err_natural) #정확히 복원되지 않는 것이 정상
- 
+
     # SciPy 검증용 (참조 비교만)
     try:
         from scipy.interpolate import CubicSpline
- 
+
         x = np.linspace(-1.0, 2.0, 7)
         y = f(x)
         M_c = spline_moments(x, y, "clamped", df(-1.0), df(2.0))
         M_n = spline_moments(x, y, "natural")
- 
+
         ref_c = CubicSpline(x, y, bc_type=((1, df(-1.0)), (1, df(2.0))))
         ref_n = CubicSpline(x, y, bc_type="natural")
- 
+
         print("  Clamped vs SciPy reference 차이:",
               np.max(np.abs(evaluate_spline(xe, x, y, M_c) - ref_c(xe))))
         print("  Natural vs SciPy reference 차이:",
               np.max(np.abs(evaluate_spline(xe, x, y, M_n) - ref_n(xe))))
     except ImportError:
         print("  SciPy가 없어 reference 비교는 생략")
- 
- 
+
+
 # --------------------------------------------------
 # 7. 수렴 분석 (파트 A: g(x) = e^x)
 # --------------------------------------------------
- 
+
 def run_part_a():
     N_list = np.array([4, 8, 16, 32, 64, 128, 256]) #h = 1/4, ..., 1/256
     h_list = 1.0 / N_list
     xe = np.linspace(0.0, 1.0, 4097) #평가 격자 (가장 작은 구간에도 점이 16개)
- 
+
     err_nat = np.array([spline_max_error(g, dg, 0.0, 1.0, N, "natural", xe) for N in N_list])
     err_cla = np.array([spline_max_error(g, dg, 0.0, 1.0, N, "clamped", xe) for N in N_list])
- 
+
     s_nat = local_slopes(err_nat)
     s_cla = local_slopes(err_cla)
- 
+
     print("\n[파트 A] g(x) = e^x, [0, 1]")
     print("  h       natural        기울기    clamped        기울기")
     for k in range(len(N_list)):
         sn = "  -  " if k == 0 else f"{s_nat[k - 1]:5.2f}"
         sc = "  -  " if k == 0 else f"{s_cla[k - 1]:5.2f}"
         print(f"  1/{N_list[k]:<4d} {err_nat[k]:.3e}    {sn}    {err_cla[k]:.3e}    {sc}")
- 
+
     avg_nat = np.log2(err_nat[0] / err_nat[-1]) / 6.0 #h를 6번 절반으로 줄였을 때의 평균 기울기
     avg_cla = np.log2(err_cla[0] / err_cla[-1]) / 6.0
     print(f"  평균 기울기: natural {avg_nat:.3f} (이론 2), clamped {avg_cla:.3f} (이론 4)")
- 
+
     bound = 5.0 / 384.0 * h_list**4 * np.e #clamped 이론 상한 5/384 h^4 max|g''''|
     print("  clamped 오차 / 이론 상한:", np.round(err_cla / bound, 3))
- 
+
     plt.figure(figsize=(6.5, 4.5))
     plt.loglog(h_list, err_nat, "ro-", label=f"natural (slope {avg_nat:.2f})")
     plt.loglog(h_list, err_cla, "bs-", label=f"clamped (slope {avg_cla:.2f})")
@@ -231,32 +231,32 @@ def run_part_a():
     plt.tight_layout()
     plt.savefig("D10_fig1_spline_convergence.png", dpi=200)
     plt.show()
- 
- 
+
+
 # --------------------------------------------------
 # 8. 스플라인 vs 다항식 (파트 B: f_R)
 # --------------------------------------------------
- 
+
 def run_part_b():
     xe = np.asarray(GRID_RUNGE, dtype=float) #D9와 같은 평가 격자에서 비교해야 공정하다
     n_list = np.arange(4, 41) #스플라인 구간 수 = 다항식 차수
- 
+
     err_spl = np.array([spline_max_error(f_runge, df_runge, -1.0, 1.0, int(n), "clamped", xe)
                         for n in n_list])
     err_peq = np.array([poly_max_error(int(n), "equi") for n in n_list]) #D9 다항식 (등간격)
     err_pch = np.array([poly_max_error(int(n), "cheb") for n in n_list]) #D9 다항식 (Chebyshev)
- 
+
     print("\n[파트 B] f_R, 최대 오차")
     print("  n    다항식(등간격)  다항식(Chebyshev)  clamped 스플라인")
     for n in [10, 20, 30, 40]:
         k = int(np.where(n_list == n)[0][0])
         print(f"  {n:<3d}  {err_peq[k]:.3e}      {err_pch[k]:.3e}         {err_spl[k]:.3e}")
- 
+
     big = np.array([20, 40, 80, 160, 320]) #n을 2배로 할 때의 스플라인 기울기
     err_big = np.array([spline_max_error(f_runge, df_runge, -1.0, 1.0, int(n), "clamped", xe)
                         for n in big])
     print("  clamped 스플라인 기울기 (n을 2배로):", np.round(local_slopes(err_big), 2))
- 
+
     plt.figure(figsize=(6.5, 4.5))
     plt.semilogy(n_list, err_peq, "ro-", ms=4, label="polynomial, equispaced")
     plt.semilogy(n_list, err_pch, "bs-", ms=4, label="polynomial, Chebyshev")
@@ -268,3 +268,55 @@ def run_part_b():
     plt.tight_layout()
     plt.savefig("D10_fig2_spline_vs_poly.png", dpi=200)
     plt.show()
+
+
+# --------------------------------------------------
+# 9. 실행
+# --------------------------------------------------
+
+if __name__ == "__main__":
+
+    verify()
+    run_part_a()
+    run_part_b()
+
+
+# ==============================================================================
+# [D10 실행 결과 및 검증 정리]
+# ==============================================================================
+# 1. 실행 결과
+#    - [검증 1] 3차 다항식 Clamped 복원 L_inf 오차 ([-1, 2], 6개 구간, 1,000개 격자) : 7.11e-15
+#    - [검증 2] Natural 최대 오차 : 3.93e-01 (끝점 조건 M_0=M_n=0이 틀려서 복원 안 됨, 정상)
+#    - [검증 3] Clamped vs SciPy reference 차이 : 3.55e-15
+#    - [검증 4] Natural vs SciPy reference 차이 : 3.55e-15
+#    - [파트 A] g(x)=e^x, [0,1], h=1/4 ~ 1/256, 평가 격자 4097점
+#               h=1/4   : natural 8.22e-03, clamped 2.64e-05
+#               h=1/16  : natural 5.21e-04, clamped 1.07e-07
+#               h=1/64  : natural 3.26e-05, clamped 4.21e-10
+#               h=1/256 : natural 2.04e-06, clamped 1.65e-12
+#               평균 기울기: natural 1.996 (이론 2), clamped 3.989 (이론 4)
+#               clamped 오차 / 이론 상한(5/384 h^4 e) = 0.19 ~ 0.20 (모든 h에서 상한 이하)
+#    - [파트 B] f_R, 등간격 clamped 스플라인 vs D9 다항식 (같은 2001점 격자)
+#               n=10: 다항식(등간격) 1.92 / 다항식(Chebyshev) 0.109 / 스플라인 2.20e-02
+#               n=20: 59.8 / 1.53e-02 / 3.18e-03
+#               n=40: 1.05e+05 / 2.89e-04 / 2.78e-04
+#               스플라인 기울기(n을 2배로): 3.52 (20->40), 4.11, 4.06, 4.01 (320까지)
+#
+# 2. 결과 확인
+#    - 3차 다항식에 양 끝점 기울기(f'(-1)=18, f'(2)=33)를 넣은 Clamped 스플라인의 오차가
+#      7.11e-15로, float64 반올림 오차 수준이므로 3차 다항식을 정상적으로 복원함.
+#      SciPy CubicSpline과도 같은 조건에서 3.55e-15 차이만 나므로 구현이 맞음.
+#    - Natural은 기울기 2.00, Clamped는 4.00으로 이론 차수와 일치함.
+#      Natural은 끝점에서 s''=0을 가정하는데 e^x의 끝점 이계도함수(g''(0)=1, g''(1)=e)는
+#      0이 아니라서 끝 근처 오차가 O(h^2)로 묶임. Clamped는 끝 기울기를 직접 지정해 이를 피함.
+#    - 등간격 노드에서 다항식은 발산하지만(n=40에서 1.05e+05) 스플라인은 n이 커질수록
+#      계속 줄어듦(2.78e-04). 즉 스플라인에는 Runge 현상이 없음.
+#    - n<=40에서는 스플라인이 Chebyshev 다항식보다 항상 작거나 같지만 n=40에서는 거의 같음.
+#      그 뒤에는 Chebyshev 다항식이 앞섬(별도 확인: n=50 스플라인 1.12e-04 vs 3.97e-05,
+#      n=80 스플라인 1.61e-05 vs 1.02e-07). 스플라인은 h^4로 서서히, Chebyshev는 기하급수로 줄기 때문.
+#    - 스플라인 기울기가 n=20->40에서 3.52로 4보다 낮은 것은 h가 아직 충분히 작지 않은
+#      영역(f_R의 특이점 x=±i/5와 h가 비슷한 크기)이기 때문으로 보이며(미확인), n>=80에서 4.0~4.1.
+#    - 그림 2에서 스플라인 오차가 짝수 n과 홀수 n에서 번갈아 오르내림(짝수 n이 낮게 보임).
+#      원인은 확인하지 않음.
+#
+# ==============================================================================
