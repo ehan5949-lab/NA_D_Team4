@@ -9,87 +9,90 @@ import numpy as np
 # 1. 토마스 알고리즘으로 삼중대각선 연립방정식 계산 
 # 2. Natural & Clamped 구현
 # 3. 임의의 점에서 평가함수
-# 4. 검증 - 3차 다항식에 대해 clamped 오차가 반올림 수준으로 정확히 일치하는지 
+# 4. 검증 - 3차 다항식에 대해 clamped 오차가 반올림 수준으로 정확히 일치하는지
 
 
+# ==============================================================================
 # 1. 토마스 알고리즘
+# ==============================================================================
 def thomas_solve(a, b, c, d):
-    """
-    - a: 하대각선 (길이 m, a[0]은 미사용)
-    - b: 주대각선 (길이 m)
-    - c: 상대각선 (길이 m, c[m-1]은 미사용)
-    - d: 우변 벡터 (길이 m)
-    """
-    m = len(d)
-    c_prime = np.zeros(m, dtype=float)
-    d_prime = np.zeros(m, dtype=float)
+# a: 하대각선 (길이 m, a[0]은 미사용)
+# b: 주대각선 (길이 m)
+# c: 상대각선 (길이 m, c[m-1]은 미사용)
+# d: 우변 벡터 (길이 m)
+
+    m = len(d) #방정식(행) 개수 저장
+    c_prime = np.zeros(m, dtype=float) #상대각선(수정된)
+    d_prime = np.zeros(m, dtype=float) #우변 저장 배열(수정된)
     x = np.zeros(m, dtype=float)
 
-    # 1) 전진 소거 (Forward sweep)
-    c_prime[0] = c[0] / b[0]
+    # 1) 전진 소거
+    c_prime[0] = c[0] / b[0] #첫째 행 정규화
     d_prime[0] = d[0] / b[0]
 
-    for i in range(1, m):
-        denom = b[i] - a[i] * c_prime[i - 1]
+    for i in range(1, m): #위에서 아래로 내려가면서 하대각선 소거
+        denom = b[i] - a[i] * c_prime[i - 1] #계산(피벗 분모)
         if i < m - 1:
-            c_prime[i] = c[i] / denom
-        d_prime[i] = (d[i] - a[i] * d_prime[i - 1]) / denom
+            c_prime[i] = c[i] / denom #갱신(상대각선)
+        d_prime[i] = (d[i] - a[i] * d_prime[i - 1]) / denom #갱신(우변)
 
-    # 2) 후진 대입 (Back substitution)
-    x[-1] = d_prime[-1]
-    for i in range(m - 2, -1, -1):
+    # 2) 후진 대입
+    x[-1] = d_prime[-1] #마지막 미지수 확정
+    for i in range(m - 2, -1, -1): #역으로 올라가면서 나머지 해 계산
         x[i] = d_prime[i] - c_prime[i] * x[i + 1]
 
     return x
 
-# 2. 큐빅 스플라인으로 데이터 점을 받아 각 구간 3차 다항식 계수 구하기
+# ==============================================================================
+# 2. Cubic Spline Coefficients (구간별 3차 다항식 계수)
+# ==============================================================================
+# S_j(t) = a_j + b_j*(t - x_j) + c_j*(t - x_j)^2 + d_j*(t - x_j)^3
+# bc_type="natural" : 양 끝점 곡률 0 (M_0 = M_n = 0)
+# bc_type="clamped" : 양 끝점 1차 미분값 fp_ends=(fp_0, fp_n) 고정
+
 def cubic_spline_coeffs(x, y, bc_type="natural", fp_ends=None):
-    """
-    노드 (x, y)에 대해 각 소구간 [x_j, x_{j+1}]의 3차 다항식 계수 (a, b, c, d)를 계산.
-    S_j(t) = a_j + b_j*(t - x_j) + c_j*(t - x_j)^2 + d_j*(t - x_j)^3
-    """
-    x = np.asarray(x, dtype=float)
-    y = np.asarray(y, dtype=float)
-    n = len(x) - 1  # 소구간 개수 (노드 개수는 n+1개)
-    h = np.diff(x)  # 소구간 길이 h_j = x_{j+1} - x_j
+    x = np.asarray(x, dtype=float)                      #x를 실수형 배열로
+    y = np.asarray(y, dtype=float)                      #y를      "
+    n = len(x) - 1                                      #소구간 개수(노드는 n+1)
+    h = np.diff(x)                                      #각 소구간 길이 h_j = x_{j+1} - x_j   
 
-    lower = np.zeros(n + 1, dtype=float)
-    diag = np.zeros(n + 1, dtype=float)
-    upper = np.zeros(n + 1, dtype=float)
-    rhs = np.zeros(n + 1, dtype=float)
+    lower = np.zeros(n + 1, dtype=float) #하대각선 벡터 초기화
+    diag = np.zeros(n + 1, dtype=float)  #주대각선     "
+    upper = np.zeros(n + 1, dtype=float) #상대각선    "
+    rhs = np.zeros(n + 1, dtype=float)   #우변
 
-    # 내부 노드 연립방정식 (j = 1, ..., n-1), 인접 구간 간의 연속성 조건
+    # 내부 노드 연립방정식 (j = 1, ..., n-1), 인접 구간 간 연속성 조건
     for j in range(1, n):
         lower[j] = h[j - 1]
         diag[j] = 2.0 * (h[j - 1] + h[j])
         upper[j] = h[j]
-        rhs[j] = 6.0 * ((y[j + 1] - y[j]) / h[j] - (y[j] - y[j - 1]) / h[j - 1])
+        rhs[j] = 6.0 * ((y[j + 1] - y[j]) / h[j] - (y[j] - y[j - 1]) / h[j - 1]) 
 
-    # 경계 조건 설정 (j = 0 및 j = n), nat = 양 끝점 곡률 0, clam = 1차 미분값 조건 입력
+    # 양 끝점 경계 조건 설정 (j = 0 및 j = n)
     if bc_type == "natural":
-        diag[0] = 1.0
-        rhs[0] = 0.0
+        diag[0] = 1.0 #M_0=0
+        rhs[0] = 0.0  #M_n=0
         diag[n] = 1.0
         rhs[n] = 0.0
     elif bc_type == "clamped":
         if fp_ends is None:
             raise ValueError("Clamped 스플라인은 양 끝점 미분값 (fp_0, fp_n)이 필요.")
-        fp_0, fp_n = fp_ends
+        fp_0, fp_n = fp_ends #양 끝의 점 1차 미분값 unpacking
 
-        diag[0] = 2.0 * h[0]
+        diag[0] = 2.0 * h[0] #왼 끝점 식
         upper[0] = h[0]
         rhs[0] = 6.0 * ((y[1] - y[0]) / h[0] - fp_0)
 
-        lower[n] = h[n - 1]
+        lower[n] = h[n - 1]  #오 끝점 식
         diag[n] = 2.0 * h[n - 1]
         rhs[n] = 6.0 * (fp_n - (y[n] - y[n - 1]) / h[n - 1])
     else:
         raise ValueError("bc_type은 'natural' 또는 'clamped'만 가능합니다.")
 
-    # 토마스 알고리즘으로 모든 노드의 2차 미분값 M = [M_0, ..., M_n] 도출
+    # 토마스 알고리즘으로 각 노드의 2차 미분값 M = [M_0, ..., M_n] 계산하기
     M = thomas_solve(lower, diag, upper, rhs)
 
-    # 각 소구간의 다항식 계수 a_j, b_j, c_j, d_j 반환
+    # 구한 M을 대입해 각 소구간의 다항식 계수 (a, b, c, d) 조립
     a = y[:-1].copy()
     c = M[:-1] / 2.0
     b = (y[1:] - y[:-1]) / h - (h / 6.0) * (2.0 * M[:-1] + M[1:])
@@ -97,22 +100,22 @@ def cubic_spline_coeffs(x, y, bc_type="natural", fp_ends=None):
 
     return a, b, c, d
 
-# 3. 임의의 점에서 평가함수
+# ==============================================================================
+# 3. Evaluate Spline (임의의 점에서 스플라인 값 계산)
+# ==============================================================================
+
 def evaluate_spline(x_nodes, coeffs, x_eval):
-    """
-    계산된 스플라인 계수를 이용해 임의의 평가점 x_eval에서 S(x_eval)을 계산.
-    """
-    a, b, c, d = coeffs
-    x_nodes = np.asarray(x_nodes, dtype=float)
-    x_eval = np.asarray(x_eval, dtype=float)
-    is_scalar = (x_eval.ndim == 0)
-    x_eval = np.atleast_1d(x_eval)
+    a, b, c, d = coeffs                            #구간별 계수 언패킹
+    x_nodes = np.asarray(x_nodes, dtype=float)     #노드 배열 반환
+    x_eval = np.asarray(x_eval, dtype=float)       #평가점 배열 반환
+    is_scalar = (x_eval.ndim == 0)                 #입력이 단일 숫자인가?
+    x_eval = np.atleast_1d(x_eval)                 #1차원 배열로 통일
 
     # 각 평가점이 속하는 소구간 인덱스 j 탐색
     idx = np.searchsorted(x_nodes, x_eval, side="right") - 1
     idx = np.clip(idx, 0, len(a) - 1)
 
-    dx = x_eval - x_nodes[idx]
+    dx = x_eval - x_nodes[idx] #구간 시작점으로부터 거리
     # Horner 방법으로 부동소수점 반올림 오차 최소화
     y_eval = a[idx] + dx * (b[idx] + dx * (c[idx] + dx * d[idx])) #출력
 
@@ -125,11 +128,11 @@ def evaluate_spline(x_nodes, coeffs, x_eval):
 if __name__ == "__main__":
     from scipy.interpolate import CubicSpline
 
-    # 1. 테스트 3차 다항식 : f(x) = 3x^3 - 2x^2 + 5x - 1
-    f_cubic = lambda x: 3.0 * x**3 - 2.0 * x**2 + 5.0 * x - 1.0
-    fp_cubic = lambda x: 9.0 * x**2 - 4.0 * x + 5.0
+    # 테스트 3차 다항식 : f(x) = 3x^3 - 2x^2 + 5x - 1
+    f_cubic = lambda x: 3.0 * x**3 - 2.0 * x**2 + 5.0 * x - 1.0 #원함수
+    fp_cubic = lambda x: 9.0 * x**2 - 4.0 * x + 5.0             #1차 도함수(Clamped 경계값용)
 
-    x_nodes = np.linspace(-1.0, 2.0, 7)  # 7개 노드로 계수 만들고 (6개 구간)
+    x_nodes = np.linspace(-1.0, 2.0, 7)  # 7개 노드로 계수 만들기 (6개 소구간)
     y_nodes = f_cubic(x_nodes)
 
     # 격자(1,000개)에서 평가 (Hint 1)
@@ -147,9 +150,9 @@ if __name__ == "__main__":
     coeffs_natural = cubic_spline_coeffs(x_nodes, y_nodes, bc_type="natural")
     y_natural = evaluate_spline(x_nodes, coeffs_natural, x_grid)
 
-    cs_scipy_nat = CubicSpline(x_nodes, y_nodes, bc_type="natural")
+    cs_scipy_nat = CubicSpline(x_nodes, y_nodes, bc_type="natural")           #SciPy 참조용 (Natural)
     cs_scipy_clm = CubicSpline(
-        x_nodes, y_nodes, bc_type=((1, fp_cubic(-1.0)), (1, fp_cubic(2.0)))
+        x_nodes, y_nodes, bc_type=((1, fp_cubic(-1.0)), (1, fp_cubic(2.0)))   #SciPy 참조용 (Clamped)
     )
 
     print(f"[검증 1] 3차 다항식 Clamped 복원 L_inf 오차 : {err_clamped:.2e}")
