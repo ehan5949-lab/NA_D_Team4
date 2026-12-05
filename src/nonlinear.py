@@ -1,13 +1,14 @@
 # D8: Gauss-Newton with Step Halving
 # 비선형 최소제곱 담당
-# 2026.11.25
+
+# 요구사항 : 가우스 뉴턴 해석적 야코비안, 보폭 반감 구현, 반복당 잔차제곱합 이력 반환, 참값 아는 합성데이터로 검증
 
 
 import numpy as np
 
 
 # --------------------------------------------------
-# 1. Householder QR Least Squares
+# 1. Householder QR Least Squares (매 반복마다 선형화 된 정규방정식 대신 수치적으로 안정한 하우스홀더로 최소제곱합 계산)
 # --------------------------------------------------
 
 def householder_lstsq(A, b): # min ||Ax - b||_2 풀기 (최소제곱)
@@ -33,7 +34,7 @@ def householder_lstsq(A, b): # min ||Ax - b||_2 풀기 (최소제곱)
 
 
 # --------------------------------------------------
-# 2. Gauss-Newton with Step Halving
+# 2. Gauss-Newton with Step Halving 
 # --------------------------------------------------
 # halving=True  : SSE가 줄어들 때까지 보폭 t를 절반씩 줄임 (step halving)
 # halving=False : 보폭 줄이지 않고 항상 전체 스텝(t=1)을 받아들임 (순수 Gauss-Newton)
