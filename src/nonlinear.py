@@ -8,14 +8,17 @@ import numpy as np
 
 
 # --------------------------------------------------
-# 1. Householder QR Least Squares (매 반복마다 선형화 된 정규방정식 대신 수치적으로 안정한 하우스홀더로 최소제곱합 계산)
+# 1. Householder QR Least Squares 
+# (매 반복마다 선형화 된 정규방정식(J^tJ델타=-J^tr) 쓰면 조건수 제곱으로 반올림 오차 폭발) 
+# 대신 수치적으로 안정한 하우스홀더로 최소제곱합 계산)
 # --------------------------------------------------
 
-def householder_lstsq(A, b): # min ||Ax - b||_2 풀기 (최소제곱)
-    A = np.array(A, dtype=float)#A를 실수형 행렬로 변환 (복사본)
-    b = np.array(b, dtype=float)#b를 실수형 벡터로 변환 (복사본)
-    m, n = A.shape #A의 크기를 저장
-    for k in range(n): #순서대로 열 부터 처리
+                                                                        # 목적) 과결정(식개수>미지수)의 오차 제곱합을 최소화하는 연립방정식 해c 구하기
+def householder_lstsq(A, b): # min ||Ax - b||_2 풀기 (최소제곱)  
+    A = np.array(A, dtype=float)#A를 실수형 행렬로 변환 (복사본)        # 입력받은 리스트or정수배열을 64비트 부동소수점 새 배열로 복사.
+    b = np.array(b, dtype=float)#b를 실수형 벡터로 변환 (복사본)        # 함수 안에서 A랑 b의 원소를 직접 덮어쓰며 변형하므로 원본 데이터 훼손되지 않도록 복사본.
+    m, n = A.shape #A의 크기를 저장                                     # A 행(m:데이터)개수, 열(n:파라미터)개수를 언패킹해서 저장
+    for k in range(n): #순서대로 열 부터 처리                           # 상삼각행렬R 만들기(0번째 열부터 n-1열까지 순서대로 아래쪽 원소들을 0으로 지우기)
         x = A[k:, k] #k번째 열에서 아직 처리하지 않은 아랫부분
         nx = np.linalg.norm(x) #벡터 크기 계산
         if nx == 0.0: #만약 벡터가 0이면
@@ -35,6 +38,7 @@ def householder_lstsq(A, b): # min ||Ax - b||_2 풀기 (최소제곱)
 
 # --------------------------------------------------
 # 2. Gauss-Newton with Step Halving 
+# 이동 방향 델타 계산 후 발산 방지를 위해 스텝 반감법 적용& SSE 이력 기록
 # --------------------------------------------------
 # halving=True  : SSE가 줄어들 때까지 보폭 t를 절반씩 줄임 (step halving)
 # halving=False : 보폭 줄이지 않고 항상 전체 스텝(t=1)을 받아들임 (순수 Gauss-Newton)
@@ -87,6 +91,7 @@ def gauss_newton(res, jac, p0, args=(), maxit=100,
 
 # --------------------------------------------------
 # 3. Models: Residual and Analytic Jacobian
+# D13,14 모델의 예측값, 잔차r, 해석적 야코비안 행렬(J) 정의
 # --------------------------------------------------
 
 # Michaelis-Menten Model 모델
@@ -118,9 +123,10 @@ def logi_jac(p, t, P):
 
 # --------------------------------------------------
 # 4. Jacobian Error
+# 손으로 미분해 짠 해석적 야코비안 J가 중앙 차부 수치 미분과 일치하는지 (10^-10 이하) 검증
 # --------------------------------------------------
 
-def jacobian_error(res, jac, p, args, h=1e-6):
+def jacobian_error(res, jac, p, args, h=1e-6):        
     p = np.array(p, dtype=float) #p를 실수형 배열로 변환
     J = jac(p, *args) #야코비안 계산
     J_num = np.zeros(J.shape)
@@ -135,6 +141,7 @@ def jacobian_error(res, jac, p, args, h=1e-6):
 
 # --------------------------------------------------
 # 5. 합성 데이터 검증 (참값을 알고 있는 데이터로 확인)
+# 참값을 아는 데이터와 나쁜 초기값 조건에서 수렴성과 발산 억제 효과 입증
 # --------------------------------------------------
 
 if __name__ == "__main__":
