@@ -15,7 +15,7 @@ FIG_DIR = os.path.join(BASE_DIR, "figures")
 os.makedirs(FIG_DIR, exist_ok=True)
 
 
-# D8에서 구현한 함수 가져오기 (src/ 내 실제 파일명에 맞게 수정)
+# D8에서 구현한 함수 가져오기
 
 from src.nonlinear import (
     householder_lstsq,
@@ -24,7 +24,6 @@ from src.nonlinear import (
     mm_res,
     mm_jac,
     )
-
 
 def load_puromycin_data():
 #   data/puromycin.csv를 자동으로 가져옴 (파일이 없을 때만 기본 데이터 사용)
@@ -146,8 +145,9 @@ def main():
 
 if __name__ == "__main__":
     main()
+   
 
-# 검증 결과 (vs에서 직접 불러옴)
+# VS 실행 결과
 # ========================================================================================
 # [D13] Puromycin Data: Lineweaver-Burk vs Gauss-Newton (Original-Scale SSE)
 # ========================================================================================
@@ -159,4 +159,4 @@ if __name__ == "__main__":
 # GN (from (100,1), No Halving)      |   Diverged |   Diverged |     2.35e+14 |   15 | Diverged
 # ========================================================================================
 # -> SSE 감소율 (Gauss-Newton vs Lineweaver-Burk): 37.76%
-# Saved figure to: C:\Users\한은이\Desktop\NA_D_Team4-1\figures\fig04_puromycin.png
+# Saved figure to: C:\Users\한은이\Desktop\NA_D_Team4-1\figures\figD13_puromycin.png
