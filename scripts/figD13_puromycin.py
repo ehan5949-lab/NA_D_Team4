@@ -148,7 +148,7 @@ def main():
     axes[1].grid(True, which="both", linestyle=":", alpha=0.6)
 
     plt.tight_layout()
-    out_path = os.path.join(FIG_DIR, "fig04_puromycin.png")
+    out_path = os.path.join(FIG_DIR, "fig013_puromycin.png")
     plt.savefig(out_path, bbox_inches="tight")
     print(f"Saved figure to: {out_path}")
 
