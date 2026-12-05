@@ -1,4 +1,4 @@
-# (D8) src/nonlinear_ls.py로 효소 데이터(puromycin.csv)의 선형화 vs 비선형 피팅을 돌리는 코드
+# (D8) src/nonlinear.py로 효소 데이터(puromycin.csv)의 선형화 vs 비선형 피팅을 돌리는 코드
 
 import os
 import sys
@@ -17,12 +17,12 @@ os.makedirs(FIG_DIR, exist_ok=True)
 
 # D8에서 구현한 함수 가져오기 (src/ 내 실제 파일명에 맞게 수정)
 
-    from src.nonlinear import (
-        householder_lstsq,
-        gauss_newton,
-        mm_model,
-        mm_res,
-        mm_jac,
+from src.nonlinear import (
+    householder_lstsq,
+    gauss_newton,
+    mm_model,
+    mm_res,
+    mm_jac,
     )
 
 
@@ -139,7 +139,7 @@ def main():
     axes[1].grid(True, which="both", linestyle=":", alpha=0.6)
 
     plt.tight_layout()
-    out_path = os.path.join(FIG_DIR, "fig013_puromycin.png")
+    out_path = os.path.join(FIG_DIR, "figD13_puromycin.png")
     plt.savefig(out_path, bbox_inches="tight")
     print(f"Saved figure to: {out_path}")
 
