@@ -1,3 +1,4 @@
+# D14: Logistic Growth Fit & 2020 Extrapolation on US Census Data
 # src/nonlinear.py로 미국 인구 데이터(us_census.csv)의 로지스틱 피팅 및 Golden-Section Search 교차검증하는 코드
 
 import os
@@ -5,14 +6,16 @@ import sys
 import numpy as np
 import matplotlib.pyplot as plt
 
-# 1. 재현성을 위한 난수 시드 고정
-np.random.seed(42)
+# ==================================================================
+# 1. 환경 설정 및 모듈 부르기
+# ==================================================================
 
-# 2. 프로젝트 루트 및 figures/ 폴더 경로 고정
-BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.append(BASE_DIR)  # src/ 폴더의 함수를 어디서든 불러올 수 있게 설정
-FIG_DIR = os.path.join(BASE_DIR, "figures")
-os.makedirs(FIG_DIR, exist_ok=True)
+np.random.seed(42) #난수 시드 고정(재현성)
+
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__))) #프로젝트 루트 경로
+sys.path.append(BASE_DIR)
+FIG_DIR = os.path.join(BASE_DIR, "figures") #그래프 저장 폴더
+os.makedirs(FIG_DIR, exist_ok=True)         #폴더 없으면 자동 생성
 
 # D8에서 구현한 함수 불러오기
 from src.nonlinear import (
@@ -23,33 +26,40 @@ from src.nonlinear import (
     logi_jac,
 )
 
+# ==================================================================
+# 2. Golden-Section Search (1차원 황금분할 탐색 최적화기)
+# ==================================================================
 
 def golden_section_search(f, a, b, tol=1e-9, maxit=200):
     # 직접 구현 Golden-Section Search으로 구간 [a, b]에서 f(x) 최소화
-    phi = (np.sqrt(5.0) - 1.0) / 2.0
-    c = b - phi * (b - a)
-    d = a + phi * (b - a)
-    fc, fd = f(c), f(d)
+    phi = (np.sqrt(5.0) - 1.0) / 2.0  #황금비 공액수
+    c = b - phi * (b - a)             #왼쪽 내부 탐색점
+    d = a + phi * (b - a)             #오른쪽 내부 탐색점
+    fc, fd = f(c), f(d)               #두 내부점에서 목적함수 값 계산
 
     for _ in range(maxit):
-        if abs(b - a) < tol:
+        if abs(b - a) < tol:          #구간 길이 < 허용오차   <= 종료
             break
-        if fc < fd:
+        if fc < fd:                   #왼쪽 값이 더 작 => 오른쪽 구간 [d, b] 버림
             b, d, fd = d, c, fc
             c = b - phi * (b - a)
             fc = f(c)
-        else:
+        else:                         #오른쪽 값이 더 작or같 => 왼쪽 구간 [a, c] 버림
             a, c, fc = c, d, fd
             d = a + phi * (b - a)
             fd = f(d)
 
-    return 0.5 * (a + b)
+    return 0.5 * (a + b)              #최종 수렴 구간의 중점 반환
 
+
+# ==================================================================
+# 3. 데이터 함수
+# ==================================================================
 
 def load_us_census_data():
-    # data/us_census.csv를 자동 불러오기 (파일이 없을 때만 기본 데이터)
+    # data/us_census.csv를 자동 불러오기 
     csv_path = os.path.join(BASE_DIR, "data", "us_census.csv")
-    if os.path.exists(csv_path):
+    if os.path.exists(csv_path): #csv 파일 존재하면 우선적 로드
         try:
             data = np.loadtxt(csv_path, delimiter=",", skiprows=1)
         except ValueError:
@@ -69,57 +79,59 @@ def load_us_census_data():
     ], dtype=float)
     return years, pop, 2020.0, 331.449
 
+# ==================================================================
+# 메인 - 로지스틱 피팅, 교차검증, 2020 외삽 비교
+# ==================================================================
 
 def main():
-    # 0. 데이터 로드 (1790~2010년 학습용, 2020년 검증용)
-    years, pop, year_2020, pop_2020_actual = load_us_census_data()
+    years, pop, year_2020, pop_2020_actual = load_us_census_data() #미국 인구 데이터 로드
 
-    # 1. Gauss-Newton 비선형 피팅 (초기값: K=400, r=0.02, t0=1980)
+    # (1) Gauss-Newton 비선형 피팅 (초기값: K=400, r=0.02, t0=1980)
     p0 = np.array([400.0, 0.02, 1980.0])
     p_gn, hist_gn, conv_gn = gauss_newton(
         logi_res, logi_jac, p0, args=(years, pop), halving=True
     )
-    K_gn, r_gn, t0_gn = p_gn
-    sse_gn = float(hist_gn[-1])
-    pred_2020_gn = float(logi_model(p_gn, year_2020))
+    K_gn, r_gn, t0_gn = p_gn           #추정된 최종 파라미터 언패킹
+    sse_gn = float(hist_gn[-1])        #최종 학습 SSE
+    pred_2020_gn = float(logi_model(p_gn, year_2020)) #2020 외삽 인구 예측값
 
-    # 2. 부분 선형(Partially Linear) + Golden-Section Search 탐색 교차 검증
+    # (2) 부분 선형(Partially Linear) + Golden-Section Search 탐색 교차 검증
     def fit_given_K(K_val):
-        y_trans = np.log(K_val / pop - 1.0)
-        A = np.column_stack((years, np.ones_like(years)))
-        slope, intercept = householder_lstsq(A, y_trans)
-        r_val = -slope
-        t0_val = intercept / r_val
+        y_trans = np.log(K_val / pop - 1.0)                #K 고정 시 로지스틱 식 선형 변환(ln(K/P - 1) = -r(t - t0))
+        A = np.column_stack((years, np.ones_like(years)))  #선형 회귀 설계 행렬
+        slope, intercept = householder_lstsq(A, y_trans)   #QR 최소제곱으로 기울기,절편 계산하기
+        r_val = -slope                                     #성장률 r 복원
+        t0_val = intercept / r_val                         #변곡점 연도 t0 복원
         p_cand = np.array([K_val, r_val, t0_val])
         # 반드시 변환 전 원본 스케일의 SSE로 평가
-        sse_orig = float(np.sum(logi_res(p_cand, years, pop) ** 2))
+        sse_orig = float(np.sum(logi_res(p_cand, years, pop) ** 2)) #원본 인구 스케일로 SSE 평가
         return sse_orig, p_cand
 
-    K_gs = golden_section_search(lambda kv: fit_given_K(kv)[0], 320.0, 800.0)
-    sse_gs, p_gs = fit_given_K(K_gs)
-    pred_2020_gs = float(logi_model(p_gs, year_2020))
+    K_gs = golden_section_search(lambda kv: fit_given_K(kv)[0], 320.0, 800.0) #구간 [320, 800]에서 최적 K찾기
+    sse_gs, p_gs = fit_given_K(K_gs)   #최적 K에 대응하는 (K, r, t0)와 원본 SSE 추출
+    pred_2020_gs = float(logi_model(p_gs, year_2020)) #2020년 인구 외삽 예측값
 
-    # 3. D12 비교용 다항식 모델 (스케일링 적용 + LOOCV 최적 차수 m 선택)
-    tau = (years - 1900.0) / 110.0
+    # (3) D12 비교용 다항식 모델 (연도 스케일링 + LOOCV 최적 차수 m 선택)
+    tau = (years - 1900.0) / 110.0 [-1, 1]        # 부근 연도 정규화(수치 안정성 위해서)
     tau_2020 = (year_2020 - 1900.0) / 110.0
     best_m, best_loocv = 1, np.inf
-    for m in range(1, 10):
-        V = np.vander(tau, m + 1, increasing=True)
+    for m in range(1, 10):                         #1~9차 다항식 후보 탐색
+        V = np.vander(tau, m + 1, increasing=True) #방데르몽드행렬 생성
         errs = []
-        for i in range(len(tau)):
-            mask = np.arange(len(tau)) != i
-            c_sub = householder_lstsq(V[mask], pop[mask])
-            errs.append((pop[i] - V[i] @ c_sub) ** 2)
-        if np.mean(errs) < best_loocv:
+        for i in range(len(tau)):                  #Leave-One-Out 교차검증 루프
+            mask = np.arange(len(tau)) != i        #i번째 데이터 제외 마스크
+            c_sub = householder_lstsq(V[mask], pop[mask])  #나머지 22개 점으로 다항식 피팅
+            errs.append((pop[i] - V[i] @ c_sub) ** 2)      #제외된 i번째 점의 예측 제곱오차
+        if np.mean(errs) < best_loocv:                     #평균 LOOCV 오차가 더 작으면 최적 차수 갱신
             best_loocv = np.mean(errs)
             best_m = m
 
-    V_best = np.vander(tau, best_m + 1, increasing=True)
-    c_poly = householder_lstsq(V_best, pop)
-    sse_poly = float(np.sum((V_best @ c_poly - pop) ** 2))
-    pred_2020_poly = float(np.vander([tau_2020], best_m + 1, increasing=True)[0] @ c_poly)
+    V_best = np.vander(tau, best_m + 1, increasing=True)   #최적 차수 전체 학습 행렬
+    c_poly = householder_lstsq(V_best, pop)                #최종 다항식 계수
+    sse_poly = float(np.sum((V_best @ c_poly - pop) ** 2)) #다항식 학습 SSE
+    pred_2020_poly = float(np.vander([tau_2020], best_m + 1, increasing=True)[0] @ c_poly) #2020 다항식 외삽
 
-    # 4. 결과 출력
+    # (4) 결과 출력
     print("=" * 88)
     print("[D14] US Census (1790-2010): Logistic Growth Fit & Cross-Check (Original-Scale SSE)")
     print("=" * 88)
@@ -162,7 +174,7 @@ def main():
     axes[0].grid(True, linestyle=":", alpha=0.6)
 
     # (b) 우측 패널: 한계 수용력 K에 따른 부분 선형화 SSE(K)
-    K_vals = np.linspace(350.0, 700.0, 200)
+    K_vals = np.linspace(350.0, 700.0, 200)  #각 K 후보별 원본 SSE 계산
     sse_profile = [fit_given_K(kv)[0] for kv in K_vals]
     axes[1].plot(K_vals, sse_profile, color="tab:purple", lw=2.2, label="Profile SSE(K) via linearisation")
     axes[1].axvline(K_gs, color="tab:green", linestyle="--", lw=1.8, label=f"Golden-section K = {K_gs:.2f}")
