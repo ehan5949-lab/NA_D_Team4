@@ -17,15 +17,6 @@ os.makedirs(FIG_DIR, exist_ok=True)
 
 # D8에서 구현한 함수 가져오기 (src/ 내 실제 파일명에 맞게 수정)
 
-try:
-    from src.nonlinear_ls import (
-        householder_lstsq,
-        gauss_newton,
-        mm_model,
-        mm_res,
-        mm_jac,
-    )
-except ImportError:
     from src.nonlinear import (
         householder_lstsq,
         gauss_newton,
