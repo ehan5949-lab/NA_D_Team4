@@ -14,9 +14,7 @@ sys.path.append(BASE_DIR)  # src/ 폴더의 함수를 어디서든 불러올 수
 FIG_DIR = os.path.join(BASE_DIR, "figures")
 os.makedirs(FIG_DIR, exist_ok=True)
 
-
-# D8에서 구현한 함수 불러오기 (src/ 내 실제 파일명에 맞게 자동 연동)
-<<<<<<< HEAD
+# D8에서 구현한 함수 불러오기
 from src.nonlinear import (
     householder_lstsq,
     gauss_newton,
@@ -28,29 +26,6 @@ from src.nonlinear import (
 
 def golden_section_search(f, a, b, tol=1e-9, maxit=200):
     # 직접 구현 Golden-Section Search으로 구간 [a, b]에서 f(x) 최소화
-=======
-
-try:
-    from src.nonlinear import (
-        householder_lstsq,
-        gauss_newton,
-        logi_model,
-        logi_res,
-        logi_jac,
-    )
-except ImportError:
-    from src.nonlinear import (
-        householder_lstsq,
-        gauss_newton,
-        logi_model,
-        logi_res,
-        logi_jac,
-    )
-
-
-def golden_section_search(f, a, b, tol=1e-9, maxit=200):
-#   직접 구현 Golden-Section Search으로 구간 [a, b]에서 f(x) 최소화
->>>>>>> c83e3fd7170541922500c9958d302e631aae02bc
     phi = (np.sqrt(5.0) - 1.0) / 2.0
     c = b - phi * (b - a)
     d = a + phi * (b - a)
@@ -72,31 +47,19 @@ def golden_section_search(f, a, b, tol=1e-9, maxit=200):
 
 
 def load_us_census_data():
-<<<<<<< HEAD
     # data/us_census.csv를 자동 불러오기 (파일이 없을 때만 기본 데이터)
-=======
-#   data/us_census.csv를 자동 불러오기 (파일이 없을 때만 기본 데이터)
->>>>>>> c83e3fd7170541922500c9958d302e631aae02bc
     csv_path = os.path.join(BASE_DIR, "data", "us_census.csv")
     if os.path.exists(csv_path):
         try:
             data = np.loadtxt(csv_path, delimiter=",", skiprows=1)
         except ValueError:
             data = np.loadtxt(csv_path, delimiter=",")
-<<<<<<< HEAD
-        # 1790~2010년(23개) 전체를 학습용으로 사용, 2020년(331.449)은 검증용
-        train_mask = data[:, 0] <= 2010
-        years = data[train_mask, 0].astype(float)
-        pop = data[train_mask, 1].astype(float)
-        return years, pop, 2020.0, 331.449
-=======
         # 1790~2010년(23개)은 학습용, 마지막 행 2020년은 검증용
         years = data[:-1, 0].astype(float)
         pop = data[:-1, 1].astype(float)
         year_2020 = float(data[-1, 0])
         pop_2020_actual = float(data[-1, 1])
         return years, pop, year_2020, pop_2020_actual
->>>>>>> c83e3fd7170541922500c9958d302e631aae02bc
 
     # Fallback: Data set 1 (US Census 1790-2020)
     years = np.arange(1790, 2011, 10, dtype=float)
@@ -112,13 +75,7 @@ def main():
     # 0. 데이터 로드 (1790~2010년 학습용, 2020년 검증용)
     years, pop, year_2020, pop_2020_actual = load_us_census_data()
 
-<<<<<<< HEAD
     # 1. Gauss-Newton 비선형 피팅 (초기값: K=400, r=0.02, t0=1980)
-=======
-    
-    # 1. Gauss-Newton 비선형 피팅 (초기값: K=400, r=0.02, t0=1980)
-   
->>>>>>> c83e3fd7170541922500c9958d302e631aae02bc
     p0 = np.array([400.0, 0.02, 1980.0])
     p_gn, hist_gn, conv_gn = gauss_newton(
         logi_res, logi_jac, p0, args=(years, pop), halving=True
@@ -127,13 +84,7 @@ def main():
     sse_gn = float(hist_gn[-1])
     pred_2020_gn = float(logi_model(p_gn, year_2020))
 
-<<<<<<< HEAD
     # 2. 부분 선형(Partially Linear) + Golden-Section Search 탐색 교차 검증
-=======
-    
-    # 2. 부분 선형(Partially Linear) + Golden-Section Search 탐색 교차 검증
-   
->>>>>>> c83e3fd7170541922500c9958d302e631aae02bc
     def fit_given_K(K_val):
         y_trans = np.log(K_val / pop - 1.0)
         A = np.column_stack((years, np.ones_like(years)))
@@ -149,13 +100,7 @@ def main():
     sse_gs, p_gs = fit_given_K(K_gs)
     pred_2020_gs = float(logi_model(p_gs, year_2020))
 
-<<<<<<< HEAD
     # 3. D12 비교용 다항식 모델 (스케일링 적용 + LOOCV 최적 차수 m 선택)
-=======
-
-    # 3. D12 비교용 다항식 모델 (스케일링 적용 + LOOCV 최적 차수 m 선택)
-    
->>>>>>> c83e3fd7170541922500c9958d302e631aae02bc
     tau = (years - 1900.0) / 110.0
     tau_2020 = (year_2020 - 1900.0) / 110.0
     best_m, best_loocv = 1, np.inf
@@ -175,13 +120,7 @@ def main():
     sse_poly = float(np.sum((V_best @ c_poly - pop) ** 2))
     pred_2020_poly = float(np.vander([tau_2020], best_m + 1, increasing=True)[0] @ c_poly)
 
-<<<<<<< HEAD
     # 4. 결과 출력
-=======
-    
-    # 4. 결과 출력
-
->>>>>>> c83e3fd7170541922500c9958d302e631aae02bc
     print("=" * 88)
     print("[D14] US Census (1790-2010): Logistic Growth Fit & Cross-Check (Original-Scale SSE)")
     print("=" * 88)
@@ -198,13 +137,7 @@ def main():
     print(f"Logistic (Golden-Section) : Pred = {pred_2020_gs:7.3f} | Abs Error = {abs(pred_2020_gs - pop_2020_actual):6.3f}")
     print(f"Polynomial (LOOCV m={best_m})    : Pred = {pred_2020_poly:7.3f} | Abs Error = {err_poly:6.3f} ({err_poly/pop_2020_actual*100:.2f}%), Train SSE = {sse_poly:.2f}")
 
-<<<<<<< HEAD
     # 5. Figure 생성, 저장 (figures/fig05_logistic.png)
-=======
-   
-    # 5. Figure 생성, 저장 (figures/fig05_logistic.png)
-
->>>>>>> c83e3fd7170541922500c9958d302e631aae02bc
     fig, axes = plt.subplots(1, 2, figsize=(12.5, 4.8), dpi=300)
 
     # (a) 좌측 패널: 로지스틱 성장 곡선 피팅 및 2020년 외삽 검증
@@ -248,11 +181,8 @@ def main():
 
 
 if __name__ == "__main__":
-<<<<<<< HEAD
     main()
-=======
-    main()
-
+                                      
 # ========================================================================================
 # [D14] US Census (1790-2010): Logistic Growth Fit & Cross-Check (Original-Scale SSE)
 # ========================================================================================
