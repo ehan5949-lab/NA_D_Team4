@@ -54,12 +54,11 @@ def load_us_census_data():
             data = np.loadtxt(csv_path, delimiter=",", skiprows=1)
         except ValueError:
             data = np.loadtxt(csv_path, delimiter=",")
-        # 1790~2010년(23개)은 학습용, 마지막 행 2020년은 검증용
-        years = data[:-1, 0].astype(float)
-        pop = data[:-1, 1].astype(float)
-        year_2020 = float(data[-1, 0])
-        pop_2020_actual = float(data[-1, 1])
-        return years, pop, year_2020, pop_2020_actual
+        # 1790~2010년(23개) 전체를 학습용으로 사용, 2020년(331.449)은 검증용
+        train_mask = data[:, 0] <= 2010
+        years = data[train_mask, 0].astype(float)
+        pop = data[train_mask, 1].astype(float)
+        return years, pop, 2020.0, 331.449
 
     # Fallback: Data set 1 (US Census 1790-2020)
     years = np.arange(1790, 2011, 10, dtype=float)
@@ -137,7 +136,7 @@ def main():
     print(f"Logistic (Golden-Section) : Pred = {pred_2020_gs:7.3f} | Abs Error = {abs(pred_2020_gs - pop_2020_actual):6.3f}")
     print(f"Polynomial (LOOCV m={best_m})    : Pred = {pred_2020_poly:7.3f} | Abs Error = {err_poly:6.3f} ({err_poly/pop_2020_actual*100:.2f}%), Train SSE = {sse_poly:.2f}")
 
-    # 5. Figure 생성, 저장 (figures/fig05_logistic.png)
+    # 5. Figure 생성, 저장 (figures/figD14_logistic.png)
     fig, axes = plt.subplots(1, 2, figsize=(12.5, 4.8), dpi=300)
 
     # (a) 좌측 패널: 로지스틱 성장 곡선 피팅 및 2020년 외삽 검증
@@ -175,7 +174,7 @@ def main():
     axes[1].grid(True, linestyle=":", alpha=0.6)
 
     plt.tight_layout()
-    out_path = os.path.join(FIG_DIR, "fig05_logistic.png")
+    out_path = os.path.join(FIG_DIR, "figD14_logistic.png")
     plt.savefig(out_path, bbox_inches="tight")
     print(f"\nSaved report figure to: {out_path}")
 
@@ -183,6 +182,8 @@ def main():
 if __name__ == "__main__":
     main()
                                       
+
+# VS 결과
 # ========================================================================================
 # [D14] US Census (1790-2010): Logistic Growth Fit & Cross-Check (Original-Scale SSE)
 # ========================================================================================
@@ -191,11 +192,10 @@ if __name__ == "__main__":
 # Gauss-Newton                     |   483.80 |  0.02083 |  1984.94 |     520.28 |    9
 # Partially Linear + GoldenSec     |   398.10 |  0.02521 |  1963.95 |    1310.32 |   1D
 # ========================================================================================
-#
+# 
 # --- 2020 Extrapolation Comparison (Reference Actual 2020 = 331.449 million) ---
 # Logistic (Gauss-Newton)   : Pred = 326.514 | Abs Error =  4.935 (1.49%)
 # Logistic (Golden-Section) : Pred = 320.167 | Abs Error = 11.282
 # Polynomial (LOOCV m=3)    : Pred = 339.521 | Abs Error =  8.072 (2.44%), Train SSE = 143.75
-#
-# Saved report figure to: C:\Users\한은이\Desktop\NA_D_Team4-1\figures\fig05_logistic.png
->>>>>>> c83e3fd7170541922500c9958d302e631aae02bc
+# 
+# Saved report figure to: C:\Users\한은이\Desktop\NA_D_Team4-1\figures\figD14_logistic.png
