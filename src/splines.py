@@ -155,7 +155,7 @@ if __name__ == "__main__":
     print(f"[검증 1] 3차 다항식 Clamped 복원 L_inf 오차 : {err_clamped:.2e}")
     print(f"[검증 2] Clamped vs SciPy reference 차이 : {np.max(np.abs(y_clamped - cs_scipy_clm(x_grid))):.2e}")
     print(f"[검증 3] Natural vs SciPy reference 차이 : {np.max(np.abs(y_natural - cs_scipy_nat(x_grid))):.2e}")
-
+    print("  (Natural 조건은 끝점 곡률 M_0=M_n=0을 강제하므로 원래 3차 다항식과 다른 것이 정상)")
 
 # ==============================================================================
 # [D6 실행 결과 및 교차검증 정리]
