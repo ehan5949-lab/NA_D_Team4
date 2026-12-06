@@ -185,3 +185,15 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+# VS 실행 결과
+# ========================================================================================
+# [D16 Challenge] Rescue from Poor Start (Vmax=100, Km=1) on Puromycin Data
+# ========================================================================================
+# Method                             |       Vmax |         Km |   SSE (in v) | Iter | Status
+# ----------------------------------------------------------------------------------------
+# GN (No Halving)                    |   Diverged |   Diverged |     2.35e+14 |   15 | Diverged (False)
+# GN + Step Halving (D13)            |   212.6837 |   0.064121 |      1195.45 |   14 | Converged (True)
+# Levenberg-Marquardt (D16)          |   212.6837 |   0.064121 |      1195.45 |   20 | Converged (True)
+# ========================================================================================
+# Saved figure to: C:\Users\한은이\Desktop\NA_D_Team4-1\figures\figD16_lm.png
