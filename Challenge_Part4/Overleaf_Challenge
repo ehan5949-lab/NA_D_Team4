@@ -1,1 +1,36 @@
+# ==================================================================================
+# D16
+# ==================================================================================
 
+\subsection{Challenge: Levenberg--Marquardt 알고리즘을 통한 나쁜 초기값 수렴 안정화 (D16)}
+
+D13에서 확인했듯 순수 Gauss--Newton 기법은 초기 추정치가 참값에서 멀리 떨어진 $(V_{\max}, K_m) = (100, 1)$에서 출발할 경우 보폭이 과도하게 커지며 발산한다. 본 절에서는 야코비안 정규방정식의 대각 성분에 적응형 감쇠 계수 $\mu > 0$를 더한 Levenberg--Marquardt 알고리즘 $(J^T J + \mu I)\delta = -J^T r$을 구현하여 동일한 나쁜 초기값에서의 수렴 안정성을 검증했다. 조건수 제곱을 피하기 위해 기존 D8에서 구현한 Householder QR 솔버에 확장 행렬 $\begin{bmatrix} J \\ \sqrt{\mu} I \end{bmatrix} \delta \approx \begin{bmatrix} -r \\ 0 \end{bmatrix}$을 입력해 매 반복의 스텝을 계산했다.
+
+\begin{table}[htbp]
+\centering
+\caption{Puromycin 데이터셋의 나쁜 초기값 $(V_{\max}, K_m) = (100, 1)$에서 순수 Gauss--Newton, Step Halving, Levenberg--Marquardt 알고리즘의 수렴 결과 비교.}
+\label{tab:d16_lm}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccc}
+\toprule
+\textbf{Method} & \textbf{$V_{\max}$ ($\text{counts/min}^2$)} & \textbf{$K_m$ (ppm)} & \textbf{$\text{SSE}$ (in $v$, $L_2^2$)} & \textbf{Iter} & \textbf{Status} \\
+\midrule
+Gauss--Newton (No Halving) & -- & -- & $2.35 \times 10^{14}$ & $15$ & Diverged \\
+Gauss--Newton + Step Halving (D13) & $212.6837$ & $0.064121$ & $1195.45$ & $14$ & Converged \\
+Levenberg--Marquardt (D16) & $212.6837$ & $0.064121$ & $1195.45$ & $20$ & Converged \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\textwidth]{figD16_lm.png}
+\caption{(좌) 나쁜 초기값 $(100, 1)$에서 세 알고리즘의 잔차 제곱합($\text{SSE}$) 수렴 및 발산 이력 비교. (우) Levenberg--Marquardt 반복 과정에서 적응형 감쇠 계수 $\mu$의 변화 궤적.}
+\label{fig:d16_lm}
+# ==================================================================================================================
+
+\end{figure}
+
+\paragraph{적응형 감쇠 계수 $\mu$에 의한 경사하강법--가우스-뉴턴 자동 전환}
+표~\ref{tab:d16_lm}과 그림~\ref{fig:d16_lm}(좌)에서 볼 수 있듯 Levenberg--Marquardt 기법은 발산 없이 전역 최적해 $(V_{\max}=212.6837, K_m=0.064121, \text{SSE}=1195.45)$로 정확히 수렴했다. 그림~\ref{fig:d16_lm}(우)의 $\mu$ 변화 궤적은 알고리즘의 동작 원리를 잘 보여준다. 초기 위치 $(100, 1)$에서는 선형 근사의 오차가 커서 후보 스텝이 잔차를 증가시키므로, 알고리즘이 첫 반복에서 $\mu$를 $10^{-2}$에서 약 $10^4$ 수준까지 키워 보폭을 줄이고 탐색 방향을 경사하강법($-J^T r$) 쪽으로 회전시켜 발산을 막는다. 이후 오차가 단조 감소하기 시작하면 매 반복마다 $\mu$를 $1/3$씩 줄여 Gauss--Newton 모드로 전환하며 빠르게 최적해에 접근하고, $11$회 반복 부근에서 이미 전역 최솟값에 도달한다. 마지막 $19\sim 20$회 반복에서 $\mu$가 급상승하는 것은 이미 기계 정밀도 한계까지 수렴이 완료되어 더 이상 $\text{SSE}$를 낮추는 스텝이 존재하지 않음을 감지하고 반복을 종료하는 정상적인 수렴 판정 과정이다.
