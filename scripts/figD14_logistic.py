@@ -112,7 +112,7 @@ def main():
     pred_2020_gs = float(logi_model(p_gs, year_2020)) #2020년 인구 외삽 예측값
 
     # (3) D12 비교용 다항식 모델 (연도 스케일링 + LOOCV 최적 차수 m 선택)
-    tau = (years - 1900.0) / 110.0 [-1, 1]        # 부근 연도 정규화(수치 안정성 위해서)
+    tau = (years - 1900.0) / 110.0 #[-1, 1]        # 부근 연도 정규화(수치 안정성 위해서)
     tau_2020 = (year_2020 - 1900.0) / 110.0
     best_m, best_loocv = 1, np.inf
     for m in range(1, 10):                         #1~9차 다항식 후보 탐색
