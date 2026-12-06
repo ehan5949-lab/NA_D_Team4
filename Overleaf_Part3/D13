@@ -1,1 +1,49 @@
+\documentclass{article}
+\usepackage{kotex}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage[margin=2.5cm]{geometry}
 
+\begin{document}
+
+\subsection{Puromycin 효소 반응: 선형화(Lineweaver--Burk) vs. 비선형 최소제곱(Gauss--Newton) (D13)}
+
+Puromycin 처리 효소 데이터셋($N=12$)에 Michaelis--Menten 모델 $v(s; V_{\max}, K_m) = \frac{V_{\max} s}{K_m + s}$를 피팅하여, 역수 선형화 기법(Lineweaver--Burk)과 원본 데이터 공간에서 직접 수행하는 비선형 최소제곱법(Gauss--Newton)의 추정 정확도와 수치적 안정성을 비교했다.
+
+\begin{table}[htbp]
+\centering
+\caption{Puromycin 데이터셋에 대한 Lineweaver--Burk 선형 회귀와 Gauss--Newton 비선형 최소제곱법의 파라미터 추정치 및 원본 반응 속도 스케일($v$) 기준 잔차 제곱합($\text{SSE} = \|r(p)\|_2^2$) 비교.}
+\label{tab:d13_puromycin}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccc}
+\toprule
+\textbf{Method} & \textbf{$V_{\max}$ ($\text{counts/min}^2$)} & \textbf{$K_m$ (ppm)} & \textbf{$\text{SSE}$ (in $v$, $L_2^2$)} & \textbf{Iter} & \textbf{Status} \\
+\midrule
+Lineweaver--Burk (Linear) & $195.8027$ & $0.048407$ & $1920.64$ & -- & Direct \\
+Gauss--Newton (from LB) & $212.6837$ & $0.064121$ & $1195.45$ & $9$ & Converged \\
+Gauss--Newton (from $(100, 1)$, Halving) & $212.6837$ & $0.064121$ & $1195.45$ & $14$ & Converged \\
+Gauss--Newton (from $(100, 1)$, No Halving) & -- & -- & $2.35 \times 10^{14}$ & $15$ & Diverged \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.82\textwidth]{figD13_puromycin.png}
+\caption{(좌) Puromycin 데이터에 대한 Lineweaver--Burk 선형화 피팅과 Gauss--Newton 비선형 피팅 곡선 비교. (우) 초기값 및 Step Halving 적용 여부에 따른 Gauss--Newton 목적함수($\text{SSE}$)의 수렴 이력(발산 곡선은 시각화 스케일 유지를 위해 $10^{20}$에서 클리핑 처리).}
+\label{fig:d13_puromycin}
+\end{figure}
+
+\paragraph{1) 역수 변환에 의한 오차 가중치 왜곡과 등분산성 붕괴}
+표~\ref{tab:d13_puromycin}과 그림~\ref{fig:d13_puromycin}(좌)을 보면 Lineweaver--Burk 선형화는 $V_{\max}=195.8027$, $K_m=0.048407$을 산출하며 원본 속도 $v$ 기준 $\text{SSE}=1920.64$를 기록한다. 반면 Gauss--Newton 기법은 $V_{\max}=212.6837$, $K_m=0.064121$로 수렴해 원본 $\text{SSE}$를 $1195.45$까지 낮췄고, 선형화 대비 오차 제곱합을 $37.76\%$ 줄였다. 이러한 차이는 역수 변환 $1/v$의 1차 테일러 전개
+\[
+\frac{1}{v_i + \epsilon_i} \approx \frac{1}{v_i} - \frac{\epsilon_i}{v_i^2}
+\]
+로 인해 잔차가 $1/v_i^2$에 비례해 커지기 때문에 발생한다. 통계적으로 원본 측정 오차 $\epsilon_i$의 분산이 일정($\text{Var}(\epsilon_i)=\sigma^2$)하더라도, 역수를 취하면 분산이 $\text{Var}(1/v_i) \approx \sigma^2/v_i^4$으로 바뀌어 등분산성 가정이 깨진다. 그 결과 측정 편차가 큰 저농도 구간($s=0.02\text{ ppm}$, $v \in \{47, 76\}$)에 고농도 구간($v \approx 200$)보다 최고 $18\text{배}$ 큰 가중치가 걸리면서 회귀 직선이 저농도 데이터($v=47$) 쪽으로 끌려가고, 고농도 포화 구간 전체를 실제보다 낮게 추정하게 된다.
+
+\paragraph{2) 헤시안 근사 한계와 Step Halving의 전역 수렴 보장}
+그림~\ref{fig:d13_puromycin}(우)는 시작점과 보폭 제어 유무에 따른 수렴 양상을 비교한 결과다. 선형화 추정치 $(195.80, 0.0484)$에서 출발하면 최적해 근방에서 잔차 $r(p)$가 작아져, Gauss--Newton이 목적함수 헤시안 $H = J^T J + \sum_{i=1}^{N} r_i \nabla^2 r_i$의 2차 미분항을 생략하고 $J^T J$만으로 근사하더라도 단 $9$회 반복 만에 빠르게 수렴한다. 반면 참값에서 멀리 떨어진 나쁜 초기값 $(100, 1)$에서는 잔차 $r_i$와 모델의 곡률($\nabla^2 r_i$)이 모두 크기 때문에 $J^T J$ 근사의 정확도가 크게 떨어진다. 이때 감쇠 없이 풀 스텝($t=1$)을 그대로 적용하면 과도한 보폭 $\delta$로 인해 $2$회 반복 만에 $K_m < 0$ 영역으로 벗어나고, 야코비안 분모 $(K_m+s)^2$가 $0$에 가까워지면서 $15$회 만에 $\text{SSE}=2.35\times 10^{14}$으로 발산한다. 그러나 $\text{SSE}(p+t\delta) < \text{SSE}(p)$를 만족할 때까지 보폭 $t$를 절반씩 줄이는 Step Halving을 적용하면 선형 근사가 부정확한 초기 구간에서 보폭을 안전하게 조절해 $14$회 반복 만에 동일한 전역 최적해 $(212.6837, 0.064121)$로 수렴한다.
+
+\end{document}
