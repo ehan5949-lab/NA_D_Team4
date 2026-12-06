@@ -18,7 +18,7 @@ D2 유도 (overleaf 코드)
 % ==============================================================================
 % Part I. Model and Methods — D2. Cubic Splines
 % ==============================================================================
-\subsection{D2. 큐빅 스플라인 보간법 (Cubic Spline Interpolation)}
+\subsection{D2. 큐빅 스플라인 보간법 (Cubic Spline)}
 
 주어진 노드 $a = x_0 < x_1 < \dots < x_n = b$ 와 함숫값 $y_j = f(x_j)$ 에 대하여, 각 소구간 $[x_j, x_{j+1}]$ ($j = 0, 1, \dots, n-1$, 구간 길이 $h_j = x_{j+1} - x_j$) 위의 3차 다항식 조각 $S_j(x)$ 를 다음과 같이 정의한다.
 \begin{equation}
@@ -55,7 +55,7 @@ h_{j-1} M_{j-1} + 2(h_{j-1} + h_j) M_j + h_j M_{j+1} = 6 \left( \frac{y_{j+1} - 
     \item \textbf{Clamped 및 Not-a-knot 스플라인 ($\mathcal{O}(h^4)$):} Clamped 스플라인은 양 끝점에 직접 미분값($g'(0) = 1, g'(1) = e$)을 넣어 경계 왜곡을 제거한다. Not-a-knot 스플라인은 미분값 정보 없이도 첫 번째 내부 노드($x_1$)와 마지막 내부 노드($x_{n-1}$)에서 삼계도함수($S'''$)를 구해 처음 두 구간과 마지막 두 구간이 각각 하나의 3차 다항식을 공유하게 만든다. 두 방법 모두 끝점 곡률을 인위적으로 $0$으로 고정하지 않아서 $\mathcal{O}(h^4)$ 로 수렴 차수를 유지한다.
 \end{itemize}
 
-\subsubsection*{(3) 토마스 알고리즘 (Thomas Algorithm)}
+\subsubsection*{(3) 토마스 알고리즘}
 유도된 $(n+1) \times (n+1)$ 삼중대각행렬은 모든 행에서 주대각 원소의 절댓값이 비대각 원소 절댓값의 합보다 커서조건을 만족하므로, 피벗팅(행 교환) 없이 수치적으로 안정적인 가우스 소거법을 적용할 수 있다(초고속이다). $i$번째 행의 방정식을 $a_i x_{i-1} + b_i x_i + c_i x_{i+1} = d_i$ ($i = 0, \dots, n$, 단 $a_0 = c_n = 0$) 로 표기할 때 알고리즘은 다음 두 단계로 수행된다.
 \begin{enumerate}
     \item \textbf{전진 소거 (Forward Sweep, $i = 0 \to n$):}
@@ -77,9 +77,14 @@ h_{j-1} M_{j-1} + 2(h_{j-1} + h_j) M_j + h_j M_{j+1} = 6 \left( \frac{y_{j+1} - 
 % ==============================================================================
 \subsection{D6. 큐빅 스플라인 구현 및 검증}
 
-외부 보간 라이브러리를 배제하고 토마스 알고리즘 솔버(\texttt{thomas\_solve}), 경계 조건별 계수 계산기(\texttt{cubic\_spline\_coeffs}), 임의 평가점 계산 함수(\texttt{evaluate\_spline})를 직접 구현하였다. 2차원 밀집 행렬 대신 1차원 대각 벡터 3개만을 사용하여 $\mathcal{O}(n)$ 메모리를 유지하였으며, 임의의 평가점 $x$ 에 대해서는 이진 탐색(\texttt{np.searchsorted})으로 소속 구간을 찾은 뒤 $(x - x_j)$ 기준의 Horner 방법을 적용하여 부동소수점 반올림 오차를 최소화하였다.
+토마스 알고리즘 솔버(\texttt{thomas\_solve}), 경계 조건별 계수 계산기(\texttt{cubic\_spline\_coeffs}), 임의 평가점 계산 함수(\texttt{evaluate\_spline})를 직접 구현하였다. 
+2차원 밀집 행렬 대신 1차원 대각 벡터 3개만을 사용하여 $\mathcal{O}(n)$ 메모리를 유지하였으며, 
+임의의 평가점 $x$ 에 대해서는 이진 탐색(\texttt{np.searchsorted})으로 소속 구간을 찾은 뒤 $(x - x_j)$ 기준의 
+Horner 방법을 적용하여 부동소수점 반올림 오차를 최소화하였다.
 
-구현의 정확성을 검증하기 위해 3차 다항식 $f(x) = 3x^3 - 2x^2 + 5x - 1$ ($x \in [-1, 2]$, $n=6$ 등간격 분할)에 대해 $1,000$ 개의 균등 평가 격자에서 최대 노름 오차($\|f - S\|_\infty$)를 측정하고, 표준 라이브러리(\texttt{scipy.interpolate.CubicSpline}, 검증용 기준값)와 교차 비교하였다.
+구현의 정확성을 검증하기 위해 3차 다항식 $f(x) = 3x^3 - 2x^2 + 5x - 1$ ($x \in [-1, 2]$, $n=6$ 등간격 분할)에 대해 
+$1,000$ 개의 균등 평가 격자에서 최대 노름 오차($\|f - S\|_\infty$)를 측정하고, 
+표준 라이브러리(\texttt{scipy.interpolate.CubicSpline}, 검증용 기준값)와 교차 비교하였다.
 
 \begin{table}[h]
 \centering
@@ -96,6 +101,8 @@ Natural 구현체 vs. \texttt{SciPy} 레퍼런스 차이 & $3.55 \times 10^{-15}
 \end{tabular}
 \end{table}
 
-표~\ref{tab:d6_verification}과 같이, 양 끝점의 정확한 도함수($f'(-1) = 18$, $f'(2) = 33$)를 제공한 Clamped 스플라인은 3차 다항식을 IEEE 754 배정밀도 기계 엡실론 수준의 오차($7.11 \times 10^{-15}$)로 완벽히 복원하였으며, Natural 및 Clamped 구현 모두 \texttt{SciPy} 레퍼런스와 $3.55 \times 10^{-15}$ 이내로 일치함을 확인하였다.
+표~\ref{tab:d6_verification}과 같이, 양 끝점의 정확한 도함수($f'(-1) = 18$, $f'(2) = 33$)를 제공한 Clamped 스플라인은 
+3차 다항식을 IEEE 754 배정밀도 기계 엡실론 수준의 오차($7.11 \times 10^{-15}$)로 완벽히 복원하였으며, 
+Natural 및 Clamped 구현 모두 \texttt{SciPy} 레퍼런스와 $3.55 \times 10^{-15}$ 이내로 일치함을 확인하였다.
 
 \end{document}
