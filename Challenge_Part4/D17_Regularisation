@@ -1,0 +1,52 @@
+\subsection{D17 (Challenge): Ridge Regularisation}
+12차 다항식의 과적합(D12)을 차수를 낮추지 않고 줄이기 위해 스케일한 연도 $\tau$에서 Ridge 문제 $\min_c \|Vc-y\|_2^2+\lambda\|c\|_2^2$를 풀었다.
+$V$ 아래에 $\sqrt{\lambda}I$를, $y$ 아래에 0을 붙인 $A=[V;\sqrt{\lambda}I]$, $b=[y;0]$에 대해 $\|Ac-b\|_2^2=\|Vc-y\|_2^2+\lambda\|c\|_2^2$이므로, 이 확장된 최소제곱 문제를 D7의 Householder QR로 풀었다.
+이는 $(V^TV+\lambda I)c=V^Ty$와 같은 해를 주면서 $V^TV$를 만들지 않아 조건수가 제곱되지 않는다.
+벌점은 문제 식 그대로 절편을 포함한 모든 계수에 주었고, $\lambda\in[10^{-12},10^{2}]$의 로그 격자 71개에서 계수와 LOOCV 오차를 계산하였다.
+구현은 Ridge 정규방정식의 해, hat 행렬을 이용한 LOOCV 공식, [참조] \texttt{numpy.linalg.lstsq}의 결과와 상대 차이 $10^{-12}$ 이하로 일치함을 확인하였다.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.49\textwidth]{figures/d17_coef_path.png}\hfill
+\includegraphics[width=0.47\textwidth]{figures/d17_loocv.png}
+\caption{Ridge coefficient paths for the degree-12 fit (left) and training vs LOOCV RMS error versus $\lambda$ (right); dashed lines mark the two local minima of LOOCV.}
+\label{fig:d17}
+\end{figure}
+
+\begin{table}[h]
+\centering
+\caption{Degree-12 OLS and Ridge fits at the two LOOCV minima vs the degree-3 OLS fit from D12. Train/LOOCV are RMS errors; all values in millions. $^*$Global minimum of LOOCV.}
+\label{tab:d17}
+\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lcccccc}
+\toprule
+\textbf{Model} & $\|c\|_2$ & \textbf{Train} & \textbf{LOOCV} & \textbf{2020 Pred.} & \textbf{2020 Err.} & \textbf{2030 Pred.} \\
+\midrule
+OLS, $m=12$ ($\lambda=0$)                  & $1.48\times10^{4}$ & 1.038 & 14.006 & 69.7  & 261.7 & $-1532.0$ \\
+Ridge, $m=12$, $\lambda=1.6\times10^{-8}$$^*$ & $1.31\times10^{4}$ & 1.045 & 2.338  & 93.4  & 238.1 & $-1356.7$ \\
+\textbf{Ridge, $\boldsymbol{m=12}$, $\boldsymbol{\lambda=1.6\times10^{-2}}$} & $\mathbf{1.76\times10^{2}}$ & \textbf{2.308} & \textbf{2.954} & \textbf{330.9} & \textbf{0.6} & \textbf{336.5} \\
+OLS, $m=3$ (D12)                           & $1.82\times10^{2}$ & 2.500 & 2.898  & 339.5 & 8.1   & 372.3 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Coefficient paths.}
+$\lambda\le10^{-9}$에서는 계수가 OLS 값에 머무르며, 고차 계수들이 $\pm8000$ 수준의 큰 양수와 음수로 서로 상쇄된다.
+D12에서 12차 다항식이 외삽에서 폭주한 원인이 이 상쇄이다.
+$10^{-8}\le\lambda\le10^{-5}$에서 큰 계수들이 급격히 0에 가까워지고($\|c\|_2$: $1.36\times10^{4}\to8.87\times10^{2}$), $10^{-3}\le\lambda\le10^{-1}$에서는 3차 다항식과 비슷한 크기로 안정된다.
+$\lambda\ge1$에서는 모든 계수가 0쪽으로 작아져 과소적합이 된다.
+학습 오차는 $\lambda$에 대해 단조 증가한다(1.038 $\to$ 112.1).
+
+\paragraph{Choice of $\lambda$.}
+LOOCV 오차는 하나의 U자가 아니라 두 개의 골짜기를 가진다(Figure~\ref{fig:d17} 오른쪽).
+전역 최솟값 $\lambda=1.6\times10^{-8}$(LOOCV 2.338)은 D12의 3차 다항식(2.898)보다도 작지만, $\|c\|_2$가 OLS보다 약 12\%만 작아 사실상 OLS 모델이며 2030년 인구를 음수로 예측한다(Table~\ref{tab:d17}).
+또한 격자에서 이웃한 $\lambda=10^{-8}$, $10^{-7}$에서는 LOOCV가 각각 5.20, 14.45로, $\lambda$에 매우 민감한 좁은 골짜기이다.
+따라서 LOOCV가 우연히 작아진 것으로 보고 채택하지 않았다.
+반면 넓은 골짜기의 $\lambda=1.6\times10^{-2}$에서는 $\lambda$가 $10^{-3}$에서 $10^{-1}$로 100배 변해도 LOOCV가 3.65, 3.02, 4.35로 안정적이고, 계수가 충분히 줄어 외삽도 데이터의 추세를 따른다.
+이 $\lambda$에서 LOOCV(2.954)는 3차 다항식(2.898)과 비슷하며, 2020년 오차가 0.6으로 작지만 하나의 검증점이므로 3차보다 낫다는 근거로 보지는 않는다.
+
+\paragraph{Conclusion.}
+Ridge 정규화는 차수를 낮추지 않고도 12차 다항식의 과적합을 해소하여, LOOCV를 14.0에서 3차 다항식 수준인 2.95로 낮춘다.
+이는 $\lambda I$가 $V^TV$의 작은 고윳값 방향의 계수를 누르기 때문이다.
+같은 항은 조건수를 $(\sigma_{\max}^2+\lambda)/(\sigma_{\min}^2+\lambda)$로 줄이므로, 정규화는 과적합 방지와 계산의 안정성을 함께 얻는 방법이다.
+다만 LOOCV 곡선이 여러 골짜기를 가질 수 있으므로, $\lambda$는 LOOCV 최솟값만이 아니라 계수 경로와 결과의 안정성을 함께 보고 골라야 한다.
