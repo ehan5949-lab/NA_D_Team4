@@ -34,9 +34,9 @@ f_R(x)=\frac{1}{1+25x^2},
 2,001개의 평가점에서 최대 절대오차를 계산하였다.
 보간 다항식은 D5에서 구현한 Barycentric 방법을 사용하였다.
 
-\begin{center}\footnotesize 부록 D19-1\end{center}
+\begin{center}\footnotesize 부록 D9-1\end{center}
 
-부록 D19-1에서 등간격 노드는
+부록 D9-1에서 등간격 노드는
 차수가 증가할수록 양 끝점 부근의 진동이 커졌다.
 특히 20차에서는 원래 함수와 큰 차이를 보였다.
 반면 Chebyshev 노드는 같은 차수에서도
@@ -63,9 +63,9 @@ Degree & Equispaced & Chebyshev \\
 반면 Chebyshev 노드는 각각 0.1092,
 0.0153으로 감소하였다.
 
-\begin{center}\footnotesize 부록 D19-2\end{center}
+\begin{center}\footnotesize 부록 D9-2\end{center}
 
-부록 D19-2에서도 등간격 노드는
+부록 D9-2에서도 등간격 노드는
 차수가 증가함에 따라 최대오차가 크게 증가하는
 경향을 보였다. 반면 Chebyshev 노드는
 오차가 전반적으로 감소하였다.
@@ -110,7 +110,7 @@ Chebyshev 노드에서는 $O(\log n)$으로 증가한다.
 
 \subsection{D10: Spline Convergence and Polynomial Comparison}
 
-부록 D19-3 및 D19-4은 $g(x)=e^x$에서 Natural 및 Clamped
+부록 D10-1 및 D10-2은 $g(x)=e^x$에서 Natural 및 Clamped
 스플라인의 구간 크기 $h$에 따른 최대 오차 수렴(왼쪽)과
 Runge 함수 $f_R(x)=1/(1+25x^2)$에서 다항식 및 스플라인
 보간의 최대 오차 비교(오른쪽)를 나타낸다.
@@ -125,7 +125,7 @@ p=\log_2\left(\frac{E(h)}{E(h/2)}\right)
 \]
 로 계산한다.
 
-\begin{center}\footnotesize 부록 D19-3 \qquad 부록 D19-4\end{center}
+\begin{center}\footnotesize 부록 D10-1 \qquad 부록 D10-2\end{center}
 
 \begin{table}[H]
 \centering
@@ -250,7 +250,7 @@ $\tau\in[-1,1]$에서는 열의 크기가 1 이하로 맞춰지고 서로 잘 �
 
 \subsection{D12: Model Order Selection and Extrapolation}
 
-부록 D19-5 및 D19-6는 차수 $m$에 따른 학습 오차와 LOOCV 오차의 변화(왼쪽)와 피팅 곡선의 2030년까지의 외삽(오른쪽)을 나타낸다. Table~\ref{tab:d12}은 각 차수별 오차와 2020년(실제값: 331.449) 및 2030년 외삽 예측 결과를 보여준다.
+부록 D12-1 및 D12-2는 차수 $m$에 따른 학습 오차와 LOOCV 오차의 변화(왼쪽)와 피팅 곡선의 2030년까지의 외삽(오른쪽)을 나타낸다. Table~\ref{tab:d12}은 각 차수별 오차와 2020년(실제값: 331.449) 및 2030년 외삽 예측 결과를 보여준다.
 
 학습 오차는 $\|Vc-y\|_2/\sqrt{N}$이고, LOOCV 오차는
 \[
@@ -259,7 +259,7 @@ $\tau\in[-1,1]$에서는 열의 크기가 1 이하로 맞춰지고 서로 잘 �
 \]
 이며, $\hat y_{(-i)}$는 $i$번째 점을 제외한 22개 점으로 피팅한 다항식의 $t_i$에서의 예측값이다. 두 값은 모두 백만 명 단위의 RMS 오차이다.
 
-\begin{center}\footnotesize 부록 D19-5 \qquad 부록 D19-6\end{center}
+\begin{center}\footnotesize 부록 D12-1 \qquad 부록 D12-2\end{center}
 
 \begin{table}[H]
 \centering
@@ -305,7 +305,7 @@ $m$차 다항식의 집합은 $(m+1)$차 다항식의 집합에 포함되므로 
 
 선택한 $m=3$은 2020년을 339.5로 예측하여 오차가 8.1(약 2.4\%)이다.
 
-과적합된 고차 다항식은 데이터 범위 밖에서 크게 벗어나며, $m=11$과 $m=12$는 2020년 오차가 각각 125.6, 261.7이고 2030년 인구를 음수로 예측한다. 특히 $m=11$의 외삽 결과는 부록 D19-5 및 D19-6 오른쪽에서 확인할 수 있다.
+과적합된 고차 다항식은 데이터 범위 밖에서 크게 벗어나며, $m=11$과 $m=12$는 2020년 오차가 각각 125.6, 261.7이고 2030년 인구를 음수로 예측한다. 특히 $m=11$의 외삽 결과는 부록 D12-1 및 D12-2 오른쪽에서 확인할 수 있다.
 
 한편 2020년 오차만 보면 $m=7$(0.3)과 $m=10$(1.2)이 가장 작지만, $m=10$은 LOOCV 오차가 25.770으로 매우 크고 2030년을 2020년보다 작은 297.2로 예측하는 등 전체적인 추세와 맞지 않는다.
 
@@ -353,11 +353,11 @@ Gauss--Newton (from $(100,1)$, No Halving)
 }
 \end{table}
 
-\begin{center}\footnotesize 부록 D19-7\end{center}
+\begin{center}\footnotesize 부록 D13-1\end{center}
 
 \paragraph{1) 역수 변환에 의한 오차 가중치 왜곡과 등분산성 붕괴}
 
-표~\ref{tab:d13_puromycin}과 부록 D19-7(좌)을 보면 Lineweaver--Burk 선형화는 $V_{\max}=195.8027$, $K_m=0.048407$을 산출하며 원본 속도 $v$ 기준 $\text{SSE}=1920.64$를 기록한다.
+표~\ref{tab:d13_puromycin}과 부록 D13-1(좌)을 보면 Lineweaver--Burk 선형화는 $V_{\max}=195.8027$, $K_m=0.048407$을 산출하며 원본 속도 $v$ 기준 $\text{SSE}=1920.64$를 기록한다.
 
 반면 Gauss--Newton 기법은 $V_{\max}=212.6837$, $K_m=0.064121$로 수렴해 원본 $\text{SSE}$를 $1195.45$까지 낮췄다. 이는 선형화 대비 오차 제곱합을 약 $37.76\%$ 줄인 결과다.
 
@@ -383,7 +383,7 @@ Gauss--Newton (from $(100,1)$, No Halving)
 
 \paragraph{2) 헤시안 근사의 한계와 Step Halving을 통한 발산 방지}
 
-부록 D19-7(우)는 시작점과 보폭 제어 유무에 따른 수렴 양상을 비교한 결과다.
+부록 D13-1(우)는 시작점과 보폭 제어 유무에 따른 수렴 양상을 비교한 결과다.
 
 Lineweaver--Burk 추정치 $(195.80,0.0484)$에서 출발하면 최적해 근방에서 잔차 $r(p)$가 작아진다. 이 경우 Gauss--Newton은 목적함수 헤시안
 \[
@@ -445,7 +445,7 @@ Polynomial (LOOCV $m=3$)
 }
 \end{table}
 
-\begin{center}\footnotesize 부록 D19-8\end{center}
+\begin{center}\footnotesize 부록 D14-1\end{center}
 
 \paragraph{1) 다항식 모델 대비 2020년 외삽 정확도 비교}
 
@@ -459,7 +459,7 @@ Polynomial (LOOCV $m=3$)
 
 \paragraph{2) 부분 선형화 교차 검증에서 추정치가 달라지는 이유}
 
-부록 D19-8(우)와 표~\ref{tab:d14_logistic}에서 $K$를 고정하고
+부록 D14-1(우)와 표~\ref{tab:d14_logistic}에서 $K$를 고정하고
 \[
 \ln\left(\frac{K}{P}-1\right)=-r(t-t_0)
 \]
