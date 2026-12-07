@@ -1,0 +1,185 @@
+\documentclass[10pt, a4paper]{article}
+
+% 패키지 설정 (한국어로 작성할 경우 \usepackage{kotex} 주석을 해제하세요)
+\usepackage[utf8]{inputenc}
+\usepackage{kotex} 
+\usepackage[margin=2.0cm]{geometry}
+\usepackage{amsmath, amssymb, amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{enumitem}
+
+\title{\textbf{Numerical Analysis (MTH3019-2) Final Project: Set D}\\
+\large Interpolation and Data Fitting}
+\author{Team 4-1}
+\date{Fall 2026}
+
+\begin{document}
+\maketitle
+
+% ==============================================================================
+% 1. PROBLEM AND MODEL (~1 page)
+% ==============================================================================
+\section{Problem and Model}
+\subsection{Controlled Test Functions}
+% TODO: f_R(x) = 1/(1+25x^2) on [-1,1], g(x) = e^x on [0,1] 정의 및 실험 목적 요약
+
+\subsection{Empirical Data Sets}
+% TODO: Data set 1 (US Census 1790-2010, 2020 hold-out 331.449) 및 Data set 2 (Puromycin) 소개
+
+% ==============================================================================
+% 2. METHODS WITH DERIVATIONS (~2 - 2.5 pages) -> [Part I: D1 - D4]
+% ==============================================================================
+\section{Methods with Derivations}
+
+\subsection{Polynomial Interpolation and Barycentric Form (D1)}
+% TODO: Part I (D1) 수식 유도 붙여넣기
+
+\subsection{Cubic Splines and End Conditions (D2)}
+% TODO: Part I (D2) 수식 유도 붙여넣기
+
+\subsection{Linear Least Squares, Conditioning, and LOOCV (D3)}
+% TODO: Part I (D3) 수식 유도 붙여넣기
+
+\subsection{Nonlinear Least Squares and Transformation Bias (D4)}
+% TODO: Part I (D4) 수식 유도 붙여넣기
+
+% ==============================================================================
+% 3. IMPLEMENTATION AND VERIFICATION (~1.5 pages) -> [Part II: D5 - D8 통합 완료]
+% ==============================================================================
+\section{Implementation and Verification}
+
+All numerical solvers required in Parts I--III were implemented from scratch in Python using only \texttt{numpy} arrays and elementary operations. Standard library routines (\texttt{scipy.interpolate.BarycentricInterpolator}, \texttt{scipy.interpolate.CubicSpline}, and \texttt{numpy.linalg.lstsq}) were used strictly as labelled reference benchmarks for verification. Random seeds were fixed (\texttt{seed=42} for D5--D6, \texttt{seed=0} for D8) to ensure full reproducibility.
+
+\subsection{Algorithm Architecture (D5--D8)}
+\begin{itemize}
+    \item \textbf{Barycentric Interpolation (D5):} Implemented closed-form node and weight generators for both equispaced nodes ($w_j = (-1)^j \binom{n}{j}$) and Chebyshev nodes of the first kind ($x_j = \cos\frac{(2j+1)\pi}{2n+2}$, $w_j = (-1)^j \sin\frac{(2j+1)\pi}{2n+2}$) mapped onto arbitrary intervals $[a,b]$. In \texttt{bary\_eval}, exact node coincidence ($x = x_j$) is checked first to return $y_j$ directly and avoid division by zero, achieving $\mathcal{O}(n)$ evaluation complexity.
+    \item \textbf{Cubic Splines with Thomas Solver (D6):} Implemented an $\mathcal{O}(n)$ tridiagonal solver (\texttt{thomas\_solve}) using forward elimination and back substitution to compute second derivatives $M_j = s''(x_j)$ under both natural ($M_0 = M_n = 0$) and clamped ($s'(x_0)=f'(x_0), s'(x_n)=f'(x_n)$) boundary conditions. Interval lookup uses binary search (\texttt{np.searchsorted}), and piecewise cubics are evaluated via Horner's method to reduce operation count and roundoff accumulation.
+    \item \textbf{Linear Least Squares and LOOCV (D7):} Built a Vandermonde matrix constructor alongside two custom solvers: (i) normal equations ($V^T V c = V^T y$) solved via Gaussian elimination with partial pivoting, and (ii) QR factorization via Householder reflections ($v = x + \operatorname{sign}(x_1)\|x\|_2 e_1$) without explicitly forming $Q$. Leave-one-out cross-validation (\texttt{loocv}) iterates over all $N$ held-out observations to compute the mean squared prediction error.
+    \item \textbf{Gauss-Newton with Step Halving (D8):} Implemented \texttt{gauss\_newton} using our Householder QR solver at each step to solve $\min_\delta \|r(p) + J(p)\delta\|_2$ with analytic Jacobians for both the Michaelis-Menten and logistic models. Backtracking step halving ($t \leftarrow t/2$) is applied whenever a full step fails to decrease the sum of squared errors (SSE), with an option (\texttt{halving=False}) to test pure undamped steps.
+\end{itemize}
+
+\subsection{Solver Verification Results}
+Each custom solver was verified against exact analytical solutions, synthetic ground-truth data, or library reference implementations. Errors are measured in the $L_\infty$ norm ($\|e\|_\infty = \max_i |e_i|$) on fine evaluation grids ($2001$ points for D5; $1000$ points for D6).
+
+\begin{table}[htbp]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\caption{Verification of custom numerical implementations (D5--D8) measured in the $L_\infty$ norm against exact or library reference solutions.}
+\label{tab:verification}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}cp{5.3cm}p{4.3cm}p{4.3cm}@{}}
+\toprule
+\textbf{Task} & \textbf{Solver / Test Case} & \textbf{Reference Solution} & \textbf{Max Error ($L_\infty$)} \\ \midrule
+D5 & Closed-form weights vs. def. ($n=10$, Cheb.) & Direct $\mathcal{O}(n^2)$ product formula & $2.60 \times 10^{-15}$ \\
+   & Polynomial reproduction ($n=10$, Cheb. / Equi.) & Exact degree-$10$ polynomial & $2.70 \times 10^{-15}$ / $5.30 \times 10^{-15}$ \\
+   & Runge function ($n=20$, Cheb. / Equi.) & Exact $f_R(x)$ on $2001$-pt grid & $1.53 \times 10^{-2}$ / $59.82$ \\
+   & Barycentric evaluator ($n=10$, Cheb.) & \texttt{scipy.interpolate} & $6.70 \times 10^{-16}$ \\ \midrule
+D6 & Clamped cubic spline ($6$ subintervals) & Exact cubic $3x^3 - 2x^2 + 5x - 1$ & $7.11 \times 10^{-15}$ \\
+   & Natural / Clamped spline ($6$ subintervals) & \texttt{scipy.interpolate.CubicSpline} & $3.60 \times 10^{-15}$ / $3.60 \times 10^{-15}$ \\ \midrule
+D7 & Normal equations ($5$-pt quadratic test) & \texttt{numpy.linalg.lstsq} & $2.22 \times 10^{-16}$ \\
+   & Householder QR ($5$-pt quadratic test) & \texttt{numpy.linalg.lstsq} & $4.44 \times 10^{-16}$ \\
+   & Exact degree-$5$ polynomial recovery ($15$ pts) & True polynomial coefficients & $4.30 \times 10^{-15}$ (QR) \\ \midrule
+D8 & Householder QR ($30 \times 4$ random matrix) & \texttt{numpy.linalg.lstsq} & $2.22 \times 10^{-16}$ \\
+   & Analytic vs. num. Jacobian (MM / Logistic) & Central finite diff. ($h=10^{-6}$) & $1.49 \times 10^{-7}$ / $8.53 \times 10^{-6}$ \\
+   & Gauss-Newton on noise-free synthetic MM & True $(V_{\max}, K_m) = (200, 0.08)$ & $\text{SSE} = 0.0$ ($7$ iters) \\
+   & Gauss-Newton on noise-free synthetic Logistic & True $(K, r, t_0) = (480, 0.021, 1985)$ & $\text{SSE} = 2.43 \times 10^{-26}$ ($5$ iters) \\ \bottomrule
+\end{tabular}
+\end{table}
+
+Key verification observations confirm the correctness of all modules:
+\begin{enumerate}[noitemsep]
+    \item \textbf{D5:} Degree-$n$ polynomials are recovered to machine precision ($\sim 10^{-15}$), while for $n=20$ on equispaced nodes, large binomial weights ($\binom{20}{10} = 184{,}756$) introduce mild floating-point roundoff ($3.7 \times 10^{-12}$). On $f_R(x)$ at $n=20$, the maximum errors ($59.82$ equispaced vs.\ $0.0153$ Chebyshev) match the project sanity checks ($\approx 60$ and $\approx 0.015$).
+    \item \textbf{D6:} Providing exact end derivatives allows the clamped spline to reproduce a cubic polynomial to $7.11 \times 10^{-15}$, whereas the natural spline exhibits an expected $0.393$ error because it enforces $M_0 = M_n = 0$ where $f'' \neq 0$.
+    \item \textbf{D7:} On well-conditioned systems, both normal equations and Householder QR match \texttt{numpy.linalg.lstsq} to machine precision ($\sim 10^{-16}$). On the scaled population data ($N=23, m=12$, $\operatorname{cond}(V^TV) = 4.4 \times 10^8$), QR maintains $1.1 \times 10^{-9}$ accuracy compared to $5.0 \times 10^{-6}$ for normal equations.
+    \item \textbf{D8:} From the poor initial guess $(100, 1)$ on noisy synthetic Michaelis-Menten data, enabling step halving converges in $8$ iterations ($\text{SSE} = 183.756$), whereas disabling step halving diverges ($\text{SSE} = 6.68 \times 10^{76}$ after $30$ iterations).
+\end{enumerate}
+
+% ==============================================================================
+% 4. ANALYSIS (~4 - 4.5 pages) -> [Part III: D9 - D14 (+ Optional Part IV)]
+% ==============================================================================
+\section{Analysis}
+
+\subsection{Runge's Phenomenon and Lebesgue Growth (D9)}
+% TODO: Part III (D9) 그래프 및 분석 붙여넣기
+
+\subsection{Cubic Spline Convergence and Comparison on $f_R$ (D10)}
+% TODO: Part III (D10) 그래프 및 분석 붙여넣기
+
+\subsection{Conditioning of Polynomial Fitting (D11)}
+% TODO: Part III (D11) 표 및 분석 붙여넣기
+
+\subsection{Model Order Selection and Extrapolation (D12)}
+% TODO: Part III (D12) 그래프, 표 및 분석 붙여넣기
+
+\subsection{Puromycin: Lineweaver-Burk vs. Gauss-Newton (D13)}
+% TODO: Part III (D13) 표, 그래프 및 분석 붙여넣기
+
+\subsection{Logistic Growth and Cross-Check (D14)}
+% TODO: Part III (D14) 결과, 2020 예측 비교 및 Golden-section 교차검증 붙여넣기
+
+% ==============================================================================
+% 5. DISCUSSION (~0.5 - 1 page) -> [D15 + AI Disclosure]
+% ==============================================================================
+\section{What Did Not Work and What We Would Do Next (D15)}
+\subsection{Model Selection and Limitations}
+% TODO: Part III (D15) 논의 붙여넣기
+
+\subsection{Use of AI Assistants}
+% TODO: AI 도구 활용 내역 명시 (학습, 디버깅, 문서 구조화 등)
+
+% ==============================================================================
+% 6. CONTRIBUTION STATEMENT (~0.3 page)
+% ==============================================================================
+\section{Contribution Statement}
+\begin{itemize}[noitemsep]
+    \item \textbf{Member 1:} % 역할 한 줄 요약
+    \item \textbf{Member 2 (한은이):} Implemented barycentric interpolation and Chebyshev nodes (D5) and verified against analytic polynomials and SciPy.
+    \item \textbf{Member 3 (장서인):} Implemented natural and clamped cubic splines with the Thomas solver (D6) and verified cubic reproduction.
+    \item \textbf{Member 4 (박용규):} Implemented normal equations, Householder QR, and LOOCV (D7) and conducted conditioning checks.
+    \item \textbf{Member 5 (김예지):} Implemented Gauss-Newton with step halving (D8) and verified on synthetic nonlinear models.
+\end{itemize}
+
+% ==============================================================================
+% APPENDIX (Excluded from 8-12 page limit)
+% ==============================================================================
+\newpage
+\appendix
+\section{Code Repository and Reproducibility Instructions}
+% TODO: GitHub 저장소 링크 및 README 재현 방법 요약
+
+% ==============================================================================
+% REQUIRED CHECKLIST (Must be on the LAST PAGE)
+% ==============================================================================
+\newpage
+\section*{Required Checklist}
+\begin{table}[htbp]
+\centering
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}clp{8.5cm}l@{}}
+\toprule
+\textbf{Done} & \textbf{Item} & \textbf{Task} & \textbf{Location (Sec / Fig / Tab)} \\ \midrule
+$\checkmark$ & D1 & Error formula, node-polynomial bounds, barycentric/Newton form & Sec. 2.1 \\
+$\checkmark$ & D2 & Spline tridiagonal systems (natural, clamped) and error orders explained & Sec. 2.2 \\
+$\checkmark$ & D3 & Normal equations vs QR, conditioning, scaling, LOOCV defined & Sec. 2.3 \\
+$\checkmark$ & D4 & Residuals and Jacobians for both models; Gauss-Newton step; weighting argument & Sec. 2.4 \\
+$\checkmark$ & D5 & Polynomial interpolant and Chebyshev nodes, verified & Sec. 3.1--3.2, Tab. \ref{tab:verification} \\
+$\checkmark$ & D6 & Natural and clamped splines with own Thomas solver, verified & Sec. 3.1--3.2, Tab. \ref{tab:verification} \\
+$\checkmark$ & D7 & Own normal-equation and QR least squares; LOOCV & Sec. 3.1--3.2, Tab. \ref{tab:verification} \\
+$\checkmark$ & D8 & Own Gauss-Newton with step halving, verified on synthetic data & Sec. 3.1--3.2, Tab. \ref{tab:verification} \\
+$\checkmark$ & D9 & Figs: Runge interpolants; error vs $n$ for both node sets & Sec. 4.1 \\
+$\checkmark$ & D10 & Fig: spline convergence, slopes 2 and 4; spline vs polynomial on $f_R$ & Sec. 4.2 \\
+$\checkmark$ & D11 & Table: $\text{cond}(V^T V)$ raw vs scaled; NE vs QR coefficients & Sec. 4.3 \\
+$\checkmark$ & D12 & Fig/table: training vs LOOCV error, chosen $m$, 2020/2030 extrapolation & Sec. 4.4 \\
+$\checkmark$ & D13 & Table and fig: Lineweaver-Burk vs Gauss-Newton; SSE histories & Sec. 4.5 \\
+$\checkmark$ & D14 & Logistic fit, 2020 prediction, comparison & Sec. 4.6 \\
+$\checkmark$ & D15 & Discussion & Sec. 5.1 \\
+$\checkmark$ & -- & Report structure, contribution statement, reproducible code with README & Sec. 1--6, App. A \\
+$\checkmark$ & -- & Presentation & Slides submitted \\ \bottomrule
+\end{tabular}
+\end{table}
+
+\end{document}
