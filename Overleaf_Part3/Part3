@@ -1,1 +1,634 @@
 
+\documentclass[10pt,a4paper]{article}
+
+% Packages
+\usepackage{kotex}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{float}
+\usepackage{geometry}
+
+\geometry{margin=2cm}
+
+\begin{document}
+
+
+% =========================================================
+% D9. Runge's Phenomenon
+% =========================================================
+
+\subsection{D9. Runge's Phenomenon}
+
+D1에서 살펴본 노드 선택에 따른 보간 오차의 차이를
+확인하기 위해 Runge 함수를 이용하여 실험하였다.
+
+\[
+f_R(x)=\frac{1}{1+25x^2},
+\qquad x\in[-1,1]
+\]
+
+등간격 노드와 Chebyshev 노드에서 각각
+10차, 20차 보간 다항식을 구하고,
+원래 함수와 비교하였다.
+또한 차수를 4부터 40까지 변화시키면서
+2,001개의 평가점에서 최대 절대오차를 계산하였다.
+보간 다항식은 D5에서 구현한 Barycentric 방법을 사용하였다.
+
+\begin{figure}[H]
+\centering
+
+\IfFileExists{fig01_runge.png}{
+    \includegraphics[width=0.95\linewidth]{fig01_runge.png}
+}{
+    \fbox{
+        \parbox[c][5cm][c]{0.9\textwidth}{
+            \centering
+            Runge Interpolation Figure\\
+            Image file not found
+        }
+    }
+}
+
+\caption{Runge 함수의 10차 및 20차 보간 결과 비교}
+\label{fig:d9_runge}
+\end{figure}
+
+그림~\ref{fig:d9_runge}에서 등간격 노드는
+차수가 증가할수록 양 끝점 부근의 진동이 커졌다.
+특히 20차에서는 원래 함수와 큰 차이를 보였다.
+반면 Chebyshev 노드는 같은 차수에서도
+상대적으로 안정적인 보간 결과를 나타냈다.
+
+\begin{table}[H]
+\centering
+\caption{노드와 차수에 따른 최대 절대오차}
+\label{tab:d9_error}
+
+\begin{tabular}{ccc}
+\toprule
+Degree & Equispaced & Chebyshev \\
+\midrule
+10 & 1.9156 & 0.1092 \\
+20 & 59.8223 & 0.0153 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+표~\ref{tab:d9_error}에서 등간격 노드의
+최대오차는 10차에서 1.9156,
+20차에서 59.8223으로 크게 증가하였다.
+반면 Chebyshev 노드는 각각 0.1092,
+0.0153으로 감소하였다.
+
+\begin{figure}[H]
+\centering
+
+\IfFileExists{fig01_runge_error.png}{
+    \includegraphics[width=0.7\linewidth]{fig01_runge_error.png}
+}{
+    \fbox{
+        \parbox[c][4cm][c]{0.65\textwidth}{
+            \centering
+            Runge Error Figure\\
+            Image file not found
+        }
+    }
+}
+
+\caption{다항식 차수에 따른 최대오차 비교 (semilog)}
+\label{fig:d9_error}
+\end{figure}
+
+그림~\ref{fig:d9_error}에서도 등간격 노드는
+차수가 증가함에 따라 최대오차가 크게 증가하는
+경향을 보였다. 반면 Chebyshev 노드는
+오차가 전반적으로 감소하였다.
+
+이러한 차이는 D1에서 유도한 노드 다항식
+\[
+\omega_n(x)=\prod_{j=0}^{n}(x-x_j)
+\]
+의 크기와 관련이 있다.
+보간 오차는 다음과 같이 제한된다.
+
+\[
+|f(x)-p_n(x)|
+\le
+\frac{\|f^{(n+1)}\|_\infty}{(n+1)!}
+|\omega_n(x)|
+\]
+
+Chebyshev 근 노드를 사용하는 경우,
+노드 다항식은 최고차항 계수가 $2^{-n}$인
+Chebyshev 다항식과 일치하므로
+
+\[
+\max_{[-1,1]}|\omega_n(x)|=2^{-n}
+\]
+
+이 성립한다. 따라서 Chebyshev 노드는
+노드 다항식의 최대 크기를 작게 유지하여
+보간 오차를 줄이는 데 유리하다.
+
+또한 Lebesgue 상수는 등간격 노드에서
+차수에 따라 지수적으로 증가하는 경향을 보이지만,
+Chebyshev 노드에서는 $O(\log n)$으로 증가한다.
+따라서 등간격 노드는 고차 보간에서
+오차 증폭과 Runge 현상에 취약하다.
+
+이번 실험을 통해 다항식의 차수를
+높인다고 항상 정확도가 좋아지는 것은 아니며,
+안정적인 보간을 위해 노드 선택이
+중요하다는 것을 확인하였다.
+
+
+\subsection{D10: Spline Convergence and Polynomial Comparison}
+
+Figure~\ref{fig:d10}은 $g(x)=e^x$에서 Natural 및 Clamped
+스플라인의 구간 크기 $h$에 따른 최대 오차 수렴(왼쪽)과
+Runge 함수 $f_R(x)=1/(1+25x^2)$에서 다항식 및 스플라인
+보간의 최대 오차 비교(오른쪽)를 나타낸다.
+
+최대 오차는
+\[
+E_{\max}=\max_x |f(x)-S(x)|
+\]
+로 정의하며, 수렴 차수는
+\[
+p=\log_2\left(\frac{E(h)}{E(h/2)}\right)
+\]
+로 계산한다.
+
+\begin{figure}[H]
+\centering
+
+\IfFileExists{D10_fig1_spline_convergence.png}{
+    \includegraphics[width=0.48\textwidth]
+    {D10_fig1_spline_convergence.png}
+}{
+    \fbox{\parbox[c][4cm][c]{0.43\textwidth}
+    {\centering D10 Figure 1\\Image not found}}
+}
+\hfill
+\IfFileExists{D10_fig2_spline_vs_poly.png}{
+    \includegraphics[width=0.49\textwidth]
+    {D10_fig2_spline_vs_poly.png}
+}{
+    \fbox{\parbox[c][4cm][c]{0.43\textwidth}
+    {\centering D10 Figure 2\\Image not found}}
+}
+
+\caption{Natural and Clamped spline convergence for $e^x$ (left);
+maximum interpolation errors for Runge function using equispaced
+polynomials, Chebyshev polynomials, and Clamped cubic splines (right).}
+\label{fig:d10}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Maximum errors and convergence orders for spline interpolation.}
+\label{tab:d10}
+\small
+
+\begin{tabular}{cccc}
+\toprule
+\textbf{Experiment} &
+\textbf{Parameter} &
+\textbf{Maximum Error} &
+\textbf{Order} \\
+\midrule
+Natural spline & $h=1/4$ & $8.22\times10^{-3}$ & -- \\
+Natural spline & $h=1/256$ & $2.04\times10^{-6}$ & 1.996 \\
+Clamped spline & $h=1/4$ & $2.64\times10^{-5}$ & -- \\
+Clamped spline & $h=1/256$ & $1.65\times10^{-12}$ & 3.989 \\
+\midrule
+Runge, equispaced polynomial & $n=40$ & $1.05\times10^5$ & -- \\
+Runge, Chebyshev polynomial & $n=40$ & $2.89\times10^{-4}$ & -- \\
+Runge, Clamped spline & $n=40$ & $2.78\times10^{-4}$ & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Spline Convergence.}
+
+$g(x)=e^x$에서 Natural 스플라인의 평균 수렴 차수는
+1.996, Clamped 스플라인은 3.989로 나타나 각각의
+이론적 수렴 차수인 $O(h^2)$와 $O(h^4)$에 근접하였다.
+
+Natural 조건은 양 끝점의 이계도함수를 0으로 가정하지만,
+실제로 $g''(0)=1$, $g''(1)=e$이므로 경계 부근에서 오차가 발생한다.
+반면 Clamped 조건은 실제 끝점 기울기
+$g'(0)=1$, $g'(1)=e$를 사용하므로 더 높은 정확도를 보인다.
+또한 Clamped 오차는 이론적 상한
+$\frac{5e}{384}h^4$보다 작게 나타났다.
+
+\paragraph{Runge Function Comparison.}
+
+Runge 함수에서는 등간격 다항식의 오차가 $n=10$에서 1.92,
+$n=20$에서 59.8, $n=40$에서 $1.05\times10^5$로
+급격히 증가하였다. 이는 고차 다항식 보간에서 발생하는
+Runge 현상 때문이다.
+
+반면 Chebyshev 다항식과 Clamped 스플라인은 절점 배치 및
+구간별 보간 방식의 차이로 이러한 진동을 피하고 오차를 감소시켰다.
+특히 $n=40$에서 스플라인의 오차는 $2.78\times10^{-4}$로
+Chebyshev 다항식의 $2.89\times10^{-4}$와 비슷한 수준이었다.
+
+\paragraph{Convergence and Limitations.}
+
+Clamped 스플라인의 구간 수를 2배씩 증가시킨 추가 실험에서
+수렴 차수는 $20\to40$에서 3.52였으나,
+이후 4.11, 4.06, 4.01로 4에 수렴하였다.
+이는 충분히 작은 구간에서 이론적인 4차 수렴이 나타남을 보여준다.
+
+다만 $n=50$에서는 Chebyshev 다항식의 오차
+($3.97\times10^{-5}$)가 스플라인
+($1.12\times10^{-4}$)보다 작았으며,
+$n=80$에서는 그 차이가 더욱 커졌다.
+이는 스플라인의 대수적 수렴과 Chebyshev 다항식의
+기하급수적 수렴의 차이 때문이다.
+
+따라서 스플라인은 등간격 보간에서 안정적인 대안이지만,
+충분히 높은 차수에서는 Chebyshev 보간이 더 높은 정확도를
+제공할 수 있다.
+
+\subsection{D11: Conditioning of Polynomial Fitting}
+Table~\ref{tab:d11}은 미국 인구 데이터($N=23$)를 차수 $m=1,\dots,12$의 다항식으로 피팅할 때,
+원래 연도 $t$와 스케일한 연도 $\tau=(t-1900)/110\in[-1,1]$에서의 조건수 $\mathrm{cond}_2(V^TV)$,
+정규방정식(NE)과 Householder QR로 구한 계수의 상대 차이 $\|c_{NE}-c_{QR}\|_2/\|c_{QR}\|_2$,
+잔차 노름 $\|Vc-y\|_2$를 비교한 결과이다.
+
+\begin{table}[h]
+\centering
+\caption{Condition number $\mathrm{cond}_2(V^TV)$, relative coefficient difference between Normal Equations (NE) and Householder QR, and residual norms for U.S. Census data. Values $>10^{16}$ (overflow) cannot be resolved in double precision.}
+\label{tab:d11}
+\small
+\begin{tabular}{ccccccc}
+\toprule
+ & \multicolumn{2}{c}{$\mathrm{cond}_2(V^TV)$} & \multicolumn{2}{c}{\textbf{Rel. Diff}} & \multicolumn{2}{c}{\textbf{Residual} $\|Vc-y\|_2$} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+\textbf{Degree ($m$)} & Raw & Scaled & Raw & Scaled & NE / QR (Raw) & NE = QR (Scaled) \\
+\midrule
+1  & $3.0\times10^{9}$ & $2.8\times10^{0}$ & $7.3\times10^{-14}$ & $2.2\times10^{-16}$ & 128.25 / 128.25 & 128.25 \\
+2  & $>10^{16}$ & $1.3\times10^{1}$ & $1.5\times10^{-10}$ & $3.2\times10^{-16}$ & 13.55 / 13.55 & 13.55 \\
+3  & $>10^{16}$ & $5.7\times10^{1}$ & $8.2\times10^{-8}$  & $1.4\times10^{-15}$ & 11.99 / 11.99 & 11.99 \\
+4  & $>10^{16}$ & $3.0\times10^{2}$ & $5.5\times10^{-4}$  & $1.4\times10^{-15}$ & 11.53 / 11.53 & 11.53 \\
+\textbf{5} & $>10^{16}$ & $1.5\times10^{3}$ & $\mathbf{1.3\times10^{0}}$ & $2.3\times10^{-14}$ & 11.54 / 11.50 & 11.50 \\
+6  & $>10^{16}$ & $8.5\times10^{3}$ & $1.0\times10^{0}$   & $1.4\times10^{-13}$ & 11.52 / 10.35 & 10.35 \\
+7  & $>10^{16}$ & $4.6\times10^{4}$ & $1.0\times10^{0}$   & $2.1\times10^{-13}$ & 32.29 / 10.31 & 10.31 \\
+8  & $>10^{16}$ & $2.7\times10^{5}$ & $1.0\times10^{0}$   & $1.4\times10^{-12}$ & 11.51 / \phantom{0}9.53 & \phantom{0}9.54 \\
+9  & $>10^{16}$ & $1.6\times10^{6}$ & $1.0\times10^{0}$   & $1.5\times10^{-11}$ & 11.52 / 10.55 & \phantom{0}9.24 \\
+10 & $>10^{16}$ & $1.0\times10^{7}$ & $1.0\times10^{0}$   & $4.4\times10^{-11}$ & 11.53 / 11.69 & \phantom{0}8.73 \\
+11 & $>10^{16}$ & $6.4\times10^{7}$ & $1.0\times10^{0}$   & $9.3\times10^{-10}$ & 11.03 / 28.29 & \phantom{0}6.16 \\
+12 & $>10^{16}$ & $4.4\times10^{8}$ & $1.0\times10^{0}$   & $8.1\times10^{-9}$  & 11.34 / 15.18 & \phantom{0}4.98 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Raw years.}
+원래 연도에서는 $m=2$에서 이미 $\mathrm{cond}_2(V^TV)$가 $10^{16}$을 넘는다.
+NE와 QR 계수의 상대 차이는 $m=1$의 $7.3\times10^{-14}$에서 $m=4$의 $5.5\times10^{-4}$까지 차수마다 수 자리씩 커지고,
+$m=5$에서 1.25가 된 뒤 약 1에 머문다.
+즉 \textbf{정규방정식은 $m=5$에서 double 정밀도의 정확도를 모두 잃는다.}
+$m=2$--$4$에서 조건수가 $10^{16}$을 넘는데도 상대 차이가 1보다 작은 것은 조건수가 최악의 경우에 대한 상계이기 때문이다.
+NE의 잔차는 $m\ge4$에서 약 11.5에 머물고 $m=7$에서는 32.29로 오히려 커져, 차수를 올려도 피팅이 개선되지 않는다.
+QR은 $V^TV$를 만들지 않아 조건수가 제곱되지 않으므로 $m=8$까지 스케일한 경우와 거의 같은 잔차를 주지만,
+$m\ge9$에서는 $\mathrm{cond}_2(V)$ 자체가 너무 커져 QR의 잔차도 스케일한 경우보다 커진다($m=11$에서 28.29 대 6.16).
+
+\paragraph{Scaled years.}
+스케일한 연도에서는 $m=12$에서도 $\mathrm{cond}_2(V^TV)=4.4\times10^{8}$이고, 상대 차이는 모든 $m$에서 $10^{-8}$ 이하이며
+NE와 QR의 잔차가 일치한다.
+상대 차이는 $\mathrm{cond}_2(V^TV)\,\varepsilon_{\mathrm{mach}}$ ($m=12$에서 약 $10^{-7}$) 이하로, D3의 분석과 일치한다.
+원래 연도에서는 $t\in[1790,2010]$의 거듭제곱 열들이 크기가 극단적으로 다르고 모양이 거의 같지만,
+$\tau\in[-1,1]$에서는 열의 크기가 1 이하로 맞춰지고 서로 잘 구별되기 때문이다.
+두 경우 모두 같은 $m$차 다항식 공간이므로 피팅 곡선은 같고 계수만 다르다.
+따라서 \textbf{스케일링은 정규방정식이 무너지는 차수를 $m=5$에서 조사 범위($m\le12$) 밖으로 늦춘다.}
+이하 D12에서는 스케일한 연도와 QR을 사용한다.
+
+\subsection{D12: Model Order Selection and Extrapolation}
+
+Figure~\ref{fig:d12}는 차수 $m$에 따른 학습 오차와 LOOCV 오차의 변화(왼쪽)와 피팅 곡선의 2030년까지의 외삽(오른쪽)을 나타낸다. Table~\ref{tab:d12}은 각 차수별 오차와 2020년(실제값: 331.449) 및 2030년 외삽 예측 결과를 보여준다.
+
+학습 오차는 $\|Vc-y\|_2/\sqrt{N}$이고, LOOCV 오차는
+\[
+\left(\frac{1}{N}\sum_{i=1}^{N}
+(y_i-\hat y_{(-i)})^2\right)^{1/2}
+\]
+이며, $\hat y_{(-i)}$는 $i$번째 점을 제외한 22개 점으로 피팅한 다항식의 $t_i$에서의 예측값이다. 두 값은 모두 백만 명 단위의 RMS 오차이다.
+
+\begin{figure}[H]
+\centering
+
+\IfFileExists{figures/d12_loocv.png}{
+    \includegraphics[width=0.48\textwidth]{figures/d12_loocv.png}
+}{
+    \fbox{\parbox[c][4cm][c]{0.43\textwidth}{
+    \centering D12 LOOCV\\Image not found
+    }}
+}
+
+\hfill
+
+\IfFileExists{figures/d12_extrapolation.png}{
+    \includegraphics[width=0.49\textwidth]{figures/d12_extrapolation.png}
+}{
+    \fbox{\parbox[c][4cm][c]{0.43\textwidth}{
+    \centering D12 Extrapolation\\Image not found
+    }}
+}
+
+\caption{Training and LOOCV RMS errors across polynomial degrees $m=1,\dots,12$ (left); polynomial fits for $m=1,3,8,11$ extrapolated to 2030 (right).}
+\label{fig:d12}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Training and LOOCV RMS errors, and extrapolation predictions for 2020 and 2030 (millions). The actual 2020 population is 331.449 million.}
+\label{tab:d12}
+\small
+
+\begin{tabular}{cccccc}
+\toprule
+\textbf{Degree ($m$)} &
+\textbf{Train RMS} &
+\textbf{LOOCV RMS} &
+\textbf{2020 Prediction} &
+\textbf{2020 Abs. Error} &
+\textbf{2030 Prediction} \\
+\midrule
+1 & 26.742 & 30.267 & 267.2 & 64.2 & 280.8 \\
+2 & 2.825 & 3.246 & 335.0 & 3.6 & 365.5 \\
+\textbf{3 (Chosen)} & \textbf{2.500} & \textbf{2.898} & \textbf{339.5} & \textbf{8.1} & \textbf{372.3} \\
+4 & 2.405 & 3.013 & 342.7 & 11.2 & 378.1 \\
+5 & 2.398 & 3.425 & 343.8 & 12.4 & 380.7 \\
+6 & 2.159 & 3.069 & 334.3 & 2.9 & 354.6 \\
+7 & 2.150 & 3.519 & 331.8 & 0.3 & 346.1 \\
+8 & 1.989 & 5.055 & 348.5 & 17.1 & 413.0 \\
+9 & 1.926 & 13.771 & 364.8 & 33.4 & 490.4 \\
+10 & 1.819 & 25.770 & 330.2 & 1.2 & 297.2 \\
+11 & 1.285 & 23.387 & 205.8 & 125.6 & $-511.2$ \\
+12 & 1.038 & 14.006 & 69.7 & 261.7 & $-1532.0$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Choice of $m$.}
+
+학습 오차는 $m$에 대해 단조 감소한다(26.742 $\to$ 1.038).
+$m$차 다항식의 집합은 $(m+1)$차 다항식의 집합에 포함되므로 당연한 결과이며, 학습 오차만으로는 차수를 정할 수 없다.
+
+반면 LOOCV 오차는 $m=3$에서 최소(2.898)가 된 뒤 $m\geq 8$에서 급격히 커진다(5.055, 13.771, 25.770). 고차 다항식이 추세뿐 아니라 데이터의 잡음까지 따라가는 과적합이 발생하기 때문이다.
+
+따라서 LOOCV가 최소인 $m=3$을 선택한다. 다만 $m=2,4,6$의 LOOCV도 3.0 안팎으로 최솟값과 비슷하여 이들 사이의 차이는 크지 않다.
+
+\paragraph{Extrapolation.}
+
+선택한 $m=3$은 2020년을 339.5로 예측하여 오차가 8.1(약 2.4\%)이다.
+
+과적합된 고차 다항식은 데이터 범위 밖에서 크게 벗어나며, $m=11$과 $m=12$는 2020년 오차가 각각 125.6, 261.7이고 2030년 인구를 음수로 예측한다. 특히 $m=11$의 외삽 결과는 Figure~\ref{fig:d12} 오른쪽에서 확인할 수 있다.
+
+한편 2020년 오차만 보면 $m=7$(0.3)과 $m=10$(1.2)이 가장 작지만, $m=10$은 LOOCV 오차가 25.770으로 매우 크고 2030년을 2020년보다 작은 297.2로 예측하는 등 전체적인 추세와 맞지 않는다.
+
+즉 한 시점의 예측 오차가 작은 것은 우연일 수 있으므로, 차수는 하나의 검증점이 아니라 LOOCV를 통해 선택해야 한다.
+
+또한 LOOCV는 데이터 범위 안의 예측력을 평가하므로, 선택한 $m=3$의 다항식도 데이터에서 멀어질수록 외삽 오차가 커질 수 있다. 다항식은 성장이 포화되는 구조를 갖지 않으므로, 이는 D14의 로지스틱 모델과 비교하는 근거가 된다.
+
+
+\documentclass[12pt,a4paper]{article}
+
+\usepackage{kotex}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{geometry}
+
+\geometry{margin=2.5cm}
+
+\begin{document}
+
+\subsection{Puromycin 효소 반응: 선형화(Lineweaver--Burk) vs. 비선형 최소제곱(Gauss--Newton) (D13)}
+
+Puromycin 처리 효소 데이터셋($N=12$)에 Michaelis--Menten 모델
+\[
+v(s;V_{\max},K_m)=\frac{V_{\max}s}{K_m+s}
+\]
+을 피팅하여, 역수 선형화 기법(Lineweaver--Burk)과 원본 데이터 공간에서 직접 수행하는 비선형 최소제곱법(Gauss--Newton)의 추정 정확도와 수치적 안정성을 비교했다.
+
+\begin{table}[H]
+\centering
+\caption{Puromycin 데이터셋에 대한 Lineweaver--Burk 선형 회귀와 Gauss--Newton 비선형 최소제곱법의 파라미터 추정치 및 원본 반응 속도 스케일($v$) 기준 잔차 제곱합 비교.}
+\label{tab:d13_puromycin}
+
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccc}
+\toprule
+\textbf{Method} &
+\textbf{$V_{\max}$ (counts/min)} &
+\textbf{$K_m$ (ppm)} &
+\textbf{SSE ($v$)} &
+\textbf{Iter} &
+\textbf{Status} \\
+\midrule
+Lineweaver--Burk (Linear)
+& $195.8027$ & $0.048407$ & $1920.64$ & -- & Direct \\
+
+Gauss--Newton (from LB)
+& $212.6837$ & $0.064121$ & $1195.45$ & $9$ & Converged \\
+
+Gauss--Newton (from $(100,1)$, Halving)
+& $212.6837$ & $0.064121$ & $1195.45$ & $14$ & Converged \\
+
+Gauss--Newton (from $(100,1)$, No Halving)
+& -- & -- & $2.35\times10^{14}$ & $15$ & Diverged \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[H]
+\centering
+
+\IfFileExists{figD13_puromycin.png}{
+    \includegraphics[width=0.82\textwidth]{figD13_puromycin.png}
+}{
+    \fbox{
+        \parbox[c][5cm][c]{0.8\textwidth}{
+            \centering
+            D13 Puromycin Figure\\
+            Image file not found
+        }
+    }
+}
+
+\caption{(좌) Puromycin 데이터에 대한 Lineweaver--Burk 선형화 피팅과 Gauss--Newton 비선형 피팅 곡선 비교. (우) 초기값 및 Step Halving 적용 여부에 따른 Gauss--Newton 목적함수($\text{SSE}$)의 수렴 이력. 발산 곡선은 시각화 스케일 유지를 위해 $10^{20}$에서 클리핑 처리했다.}
+\label{fig:d13_puromycin}
+\end{figure}
+
+\paragraph{1) 역수 변환에 의한 오차 가중치 왜곡과 등분산성 붕괴}
+
+표~\ref{tab:d13_puromycin}과 그림~\ref{fig:d13_puromycin}(좌)을 보면 Lineweaver--Burk 선형화는 $V_{\max}=195.8027$, $K_m=0.048407$을 산출하며 원본 속도 $v$ 기준 $\text{SSE}=1920.64$를 기록한다.
+
+반면 Gauss--Newton 기법은 $V_{\max}=212.6837$, $K_m=0.064121$로 수렴해 원본 $\text{SSE}$를 $1195.45$까지 낮췄다. 이는 선형화 대비 오차 제곱합을 약 $37.76\%$ 줄인 결과다.
+
+이러한 차이는 역수 변환 $1/v$의 1차 테일러 전개
+\[
+\frac{1}{v_i+\epsilon_i}
+\approx
+\frac{1}{v_i}-\frac{\epsilon_i}{v_i^2}
+\]
+로 설명할 수 있다. 원본 측정 오차 $\epsilon_i$의 분산이 일정하더라도,
+\[
+\operatorname{Var}(\epsilon_i)=\sigma^2
+\]
+역수 변환 후에는 델타 방법에 의해 근사적으로
+\[
+\operatorname{Var}\left(\frac{1}{v_i+\epsilon_i}\right)
+\approx
+\frac{\sigma^2}{v_i^4}
+\]
+가 된다. 즉, 역수 변환은 원본 데이터의 등분산성 가정을 무너뜨리고 저속도 데이터에 상대적으로 큰 영향을 부여한다.
+
+그 결과 측정 편차가 큰 저농도 구간($s=0.02\text{ ppm}$, $v\in\{47,76\}$)의 영향이 고농도 구간($v\approx200$)보다 상대적으로 커진다. 따라서 회귀 직선이 저농도 데이터에 끌려가고, 고농도 포화 구간의 반응 속도를 실제보다 낮게 추정하는 현상이 발생할 수 있다.
+
+\paragraph{2) 헤시안 근사의 한계와 Step Halving을 통한 발산 방지}
+
+그림~\ref{fig:d13_puromycin}(우)는 시작점과 보폭 제어 유무에 따른 수렴 양상을 비교한 결과다.
+
+Lineweaver--Burk 추정치 $(195.80,0.0484)$에서 출발하면 최적해 근방에서 잔차 $r(p)$가 작아진다. 이 경우 Gauss--Newton은 목적함수 헤시안
+\[
+H=J^TJ+\sum_{i=1}^{N}r_i\nabla^2r_i
+\]
+에서 잔차에 비례하는 2차 미분항을 생략하고 $J^TJ$만으로 근사하더라도 충분히 정확한 탐색 방향을 얻을 수 있다. 그 결과 단 $9$회 반복 만에 수렴한다.
+
+반면 초기값 $(100,1)$은 최적해에서 상대적으로 멀리 떨어져 있다. 이때는 잔차 $r_i$와 모델의 곡률이 커지므로 $J^TJ$를 이용한 근사의 정확도가 떨어질 수 있다.
+
+감쇠 없이 풀 스텝($t=1$)을 적용하면 과도한 보폭으로 인해 $K_m<0$인 영역으로 이동할 수 있다. 이 과정에서 야코비안의 분모 $(K_m+s)^2$가 0에 가까워지는 등 수치적으로 불안정한 상황이 발생하며, 최종적으로 $15$회 반복 만에 $\text{SSE}=2.35\times10^{14}$로 발산했다.
+
+그러나
+\[
+\text{SSE}(p+t\delta)<\text{SSE}(p)
+\]
+를 만족할 때까지 보폭 $t$를 절반씩 줄이는 Step Halving을 적용하면, 선형 근사가 부정확한 초기 구간에서도 보폭을 조절할 수 있다.
+
+그 결과 $14$회 반복 만에 동일한 해
+\[
+(V_{\max},K_m)=(212.6837,0.064121)
+\]
+로 수렴했다. 이는 Step Halving이 과도한 갱신으로 인한 발산을 방지하고 수렴 안정성을 높이는 데 효과적임을 보여준다.
+
+
+\documentclass[12pt,a4paper]{article}
+
+\usepackage{kotex}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{geometry}
+
+\geometry{margin=2.5cm}
+
+\begin{document}
+
+\subsection{미국 인구 데이터: 로지스틱 성장 모델 적합 및 2020년 외삽 검증 (D14)}
+
+1790년부터 2010년까지의 미국 인구조사 데이터($N=23$)에 로지스틱 성장 모델
+\[
+P(t;K,r,t_0)=\frac{K}{1+e^{-r(t-t_0)}}
+\]
+을 피팅해 한계 수용력 $K$, 성장률 $r$, 변곡점 연도 $t_0$를 구했다. 이어서 학습에 사용하지 않은 2020년 실제 인구($331.449\text{ million}$)를 얼마나 정확히 예측하는지 D12의 3차 다항식 모델과 비교하고, $K$를 고정해 선형화한 뒤 1차원 황금분할 탐색으로 구한 결과와 교차 검증했다.
+
+\begin{table}[H]
+\centering
+\caption{미국 인구 데이터(1790--2010)에 대한 로지스틱 성장 모델과 LOOCV 최적 다항식($m=3$)의 파라미터 추정치, 학습 오차($\text{SSE}$), 2020년 실제 인구 외삽 오차 비교.}
+\label{tab:d14_logistic}
+
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccccc}
+\toprule
+\textbf{Method} &
+\textbf{$K$ (million)} &
+\textbf{$r$ ($\text{yr}^{-1}$)} &
+\textbf{$t_0$ (yr)} &
+\textbf{Train SSE} &
+\textbf{2020 Pred} &
+\textbf{2020 Rel. Error} \\
+\midrule
+Logistic (Gauss--Newton)
+& $483.80$ & $0.02083$ & $1984.94$ & $520.28$ & $326.514$ & $1.49\%$ \\
+
+Logistic (Partially Linear + GS)
+& $398.10$ & $0.02521$ & $1963.95$ & $1310.32$ & $320.167$ & $3.40\%$ \\
+
+Polynomial (LOOCV $m=3$)
+& -- & -- & -- & $143.75$ & $339.521$ & $2.44\%$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[H]
+\centering
+
+\IfFileExists{figD14_logistic.png}{
+    \includegraphics[width=0.95\textwidth]{figD14_logistic.png}
+}{
+    \fbox{
+        \parbox[c][5cm][c]{0.9\textwidth}{
+            \centering
+            D14 Logistic Figure\\
+            Image file not found
+        }
+    }
+}
+
+\caption{(좌) 1790--2010년 미국 인구 데이터에 대한 로지스틱 곡선 피팅 및 2020년 실제값 외삽 검증. (우) 한계 수용력 $K$ 변화에 따른 부분 선형화 기반 1차원 프로파일 $\text{SSE}(K)$ 곡선과 Gauss--Newton 추정치 비교.}
+\label{fig:d14_logistic}
+\end{figure}
+
+\paragraph{1) 다항식 모델 대비 2020년 외삽 정확도 비교}
+
+표~\ref{tab:d14_logistic}을 보면 1790--2010년 학습 구간 내 오차($\text{SSE}$)는 3차 다항식($143.75$)이 Gauss--Newton 로지스틱 모델($520.28$)보다 작다.
+
+하지만 학습 데이터 바깥인 2020년 실제 인구($331.449\text{ million}$)를 예측해 보면 결과가 달라진다. 다항식 모델은 $339.521\text{ million}$으로 실제보다 $8.072\text{ million}$($2.44\%$) 높게 예측한 반면, 로지스틱 모델은 $326.514\text{ million}$을 예측해 오차를 $4.935\text{ million}$($1.49\%$)으로 줄였다.
+
+다항식은 차수가 높아질수록 장기 외삽에서 예측값이 급격하게 변할 수 있는 구조다. 반면 로지스틱 모델은 변곡점($t_0\approx1984.94\text{년}$)을 지나면서 성장세가 완만해지고, 장기적으로 한계 수용력($K\approx483.80\text{ million}$)에 수렴한다.
+
+따라서 이 데이터에서는 로지스틱 모델이 3차 다항식보다 2020년 인구를 더 정확하게 예측했으며, 성장 한계를 반영하는 모델 구조가 외삽에 유리할 수 있음을 확인했다.
+
+\paragraph{2) 부분 선형화 교차 검증에서 추정치가 달라지는 이유}
+
+그림~\ref{fig:d14_logistic}(우)와 표~\ref{tab:d14_logistic}에서 $K$를 고정하고
+\[
+\ln\left(\frac{K}{P}-1\right)=-r(t-t_0)
+\]
+로 선형화한 뒤 황금분할 탐색을 적용한 결과는 $K=398.10$, $\text{SSE}=1310.32$로 나타났다. 이는 Gauss--Newton 결과($K=483.80$, $\text{SSE}=520.28$)와 상당한 차이를 보인다.
+
+이 차이는 비선형 변수 변환 과정에서 오차의 가중치가 달라지기 때문에 발생한다. 로그-로짓 변환
+\[
+z(P)=\ln\left(\frac{K}{P}-1\right)
+\]
+을 $P$에 대해 미분하면
+\[
+\left|\frac{dz}{dP}\right|
+=
+\frac{K}{P(K-P)}
+\]
+가 된다.
+
+따라서 원본 인구 데이터에서 동일한 크기의 오차가 발생하더라도 로그-로짓 변환 이후에는 데이터의 인구 규모에 따라 오차의 크기가 달라진다. 특히 인구가 적었던 초기 연도에는 $P$가 작기 때문에 변환된 값이 측정 오차에 민감하게 반응한다.
+
+결과적으로 부분 선형화 방식은 변환된 공간에서의 오차를 최소화하는 반면, Gauss--Newton 방식은 원본 인구 데이터 공간에서의 잔차 제곱합을 직접 최소화한다. 두 방법은 서로 다른 목적함수를 최적화하므로 추정된 $K$, $r$, $t_0$가 달라질 수 있다.
+
+이 실험에서는 Gauss--Newton 방식이 원본 인구 데이터의 $\text{SSE}$를 더 작게 만들었으며, 2020년 실제 인구에 대해서도 더 낮은 예측 오차를 기록했다.
+
+\end{document}
+
+
+\end{document}
+
+
+\end{document}
+
