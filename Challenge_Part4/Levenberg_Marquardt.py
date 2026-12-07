@@ -197,3 +197,4 @@ if __name__ == "__main__":
 # Levenberg-Marquardt (D16)          |   212.6837 |   0.064121 |      1195.45 |   20 | Converged (True)
 # ========================================================================================
 # Saved figure to: C:\Users\한은이\Desktop\NA_D_Team4-1\figures\figD16_lm.png
+
