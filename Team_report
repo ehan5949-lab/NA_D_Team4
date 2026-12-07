@@ -1,185 +1,796 @@
-\documentclass[10pt, a4paper]{article}
-
-% 패키지 설정 (한국어로 작성할 경우 \usepackage{kotex} 주석을 해제하세요)
-\usepackage[utf8]{inputenc}
-\usepackage{kotex} 
-\usepackage[margin=2.0cm]{geometry}
-\usepackage{amsmath, amssymb, amsthm}
-\usepackage{graphicx}
-\usepackage{booktabs}
-\usepackage{hyperref}
-\usepackage{xcolor}
+\documentclass[10pt,a4paper]{article}
+\usepackage[hangul]{kotex}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx,booktabs,float}
+\usepackage[margin=22mm]{geometry}
 \usepackage{enumitem}
 
-\title{\textbf{Numerical Analysis (MTH3019-2) Final Project: Set D}\\
-\large Interpolation and Data Fitting}
-\author{Team 4-1}
-\date{Fall 2026}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{2pt}
+\setlength{\abovedisplayskip}{4pt}
+\setlength{\belowdisplayskip}{4pt}
+\setlength{\abovedisplayshortskip}{2pt}
+\setlength{\belowdisplayshortskip}{2pt}
+\linespread{0.97}
 
 \begin{document}
-\maketitle
+\normalsize
 
-% ==============================================================================
-% 1. PROBLEM AND MODEL (~1 page)
-% ==============================================================================
-\section{Problem and Model}
-\subsection{Controlled Test Functions}
-% TODO: f_R(x) = 1/(1+25x^2) on [-1,1], g(x) = e^x on [0,1] 정의 및 실험 목적 요약
+% =========================================================
+% Part I. Methods with Derivations
+% =========================================================
 
-\subsection{Empirical Data Sets}
-% TODO: Data set 1 (US Census 1790-2010, 2020 hold-out 331.449) 및 Data set 2 (Puromycin) 소개
+\section{Methods with Derivations (Part I)}
 
-% ==============================================================================
-% 2. METHODS WITH DERIVATIONS (~2 - 2.5 pages) -> [Part I: D1 - D4]
-% ==============================================================================
-\section{Methods with Derivations}
+\subsection{Polynomial Interpolation (D1)}
 
-\subsection{Polynomial Interpolation and Barycentric Form (D1)}
-% TODO: Part I (D1) 수식 유도 붙여넣기
+서로 다른 노드 $x_0,\ldots,x_n$에 대한 보간 다항식을
+$p_n$, 노드 다항식을
+$\omega_n(x)=\prod_{j=0}^n(x-x_j)$라 하자.
+$f\in C^{n+1}[a,b]$이면
 
-\subsection{Cubic Splines and End Conditions (D2)}
-% TODO: Part I (D2) 수식 유도 붙여넣기
+\[
+f(x)-p_n(x)
+=\frac{f^{(n+1)}(\xi)}{(n+1)!}\omega_n(x),
+\quad
+\|f-p_n\|_\infty
+\le\frac{\|f^{(n+1)}\|_\infty}{(n+1)!}
+\max|\omega_n|.
+\]
 
-\subsection{Linear Least Squares, Conditioning, and LOOCV (D3)}
-% TODO: Part I (D3) 수식 유도 붙여넣기
+증명: 노드가 아닌 $x$에 대해
+$g(t)=f(t)-p_n(t)-
+\frac{f(x)-p_n(x)}{\omega_n(x)}\omega_n(t)$로 두면
+$g$는 $n+2$개의 근을 가진다.
+Rolle 정리를 $n+1$회 적용하여
+$g^{(n+1)}(\xi)=0$을 얻고,
+$p_n^{(n+1)}=0$,
+$\omega_n^{(n+1)}=(n+1)!$을 대입하면 된다.
+노드에서의 오차는 0이다.
 
-\subsection{Nonlinear Least Squares and Transformation Bias (D4)}
-% TODO: Part I (D4) 수식 유도 붙여넣기
+$[-1,1]$에서 Chebyshev 노드
+$x_j=\cos\frac{(2j+1)\pi}{2n+2}$는
+$T_{n+1}$의 영점이므로
+$\omega_n=2^{-n}T_{n+1}$이고
+$\max|\omega_n|=2^{-n}$ ($n\ge1$)이다.
 
-% ==============================================================================
-% 3. IMPLEMENTATION AND VERIFICATION (~1.5 pages) -> [Part II: D5 - D8 통합 완료]
-% ==============================================================================
-\section{Implementation and Verification}
+등간격 노드 $x_j=-1+jh$ ($h=2/n$)의 경우
+$x\in[x_i,x_{i+1}]$에서
+$|(x-x_i)(x-x_{i+1})|\le h^2/4$이므로
+나머지 인수를 상계하여
 
-All numerical solvers required in Parts I--III were implemented from scratch in Python using only \texttt{numpy} arrays and elementary operations. Standard library routines (\texttt{scipy.interpolate.BarycentricInterpolator}, \texttt{scipy.interpolate.CubicSpline}, and \texttt{numpy.linalg.lstsq}) were used strictly as labelled reference benchmarks for verification. Random seeds were fixed (\texttt{seed=42} for D5--D6, \texttt{seed=0} for D8) to ensure full reproducibility.
+\[
+\boxed{\max|\omega_n|\le n!h^{n+1}/4}
+\qquad\text{(equispaced)}
+\]
+
+를 얻는다.
+
+가중치
+$w_j=[\prod_{k\ne j}(x_j-x_k)]^{-1}$에 대해
+Lagrange 기저는
+$\ell_j(x)=\omega_n(x)w_j/(x-x_j)$이다.
+
+첫째 barycentric 식
+$p_n(x)=\omega_n(x)\sum_j w_jy_j/(x-x_j)$와
+상수함수 $1$의 보간식
+$1=\omega_n(x)\sum_j w_j/(x-x_j)$을 나누면
+
+\[
+\boxed{
+p_n(x)=
+\frac{\sum_j w_jy_j/(x-x_j)}
+{\sum_j w_j/(x-x_j)}
+}.
+\]
+
+$x=x_j$에서는 $p_n(x_j)=y_j$로 처리한다.
+
+공통 상수배를 생략한 가중치는
+등간격에서 $w_j=(-1)^j\binom nj$,
+위 Chebyshev 노드에서
+$w_j=(-1)^j\sin\frac{(2j+1)\pi}{2n+2}$이다.
+
+Lebesgue 상수
+$\Lambda_n=\max_x\sum_j|\ell_j(x)|$는
+데이터 오차의 증폭 정도를 뜻한다.
+등간격에서는 지수적으로,
+Chebyshev에서는 $O(\log n)$으로 증가하므로
+고차 등간격 보간은 Runge 현상에 취약하다.
+
+
+\subsection{Cubic Splines (D2)}
+
+$x_0<\cdots<x_n$, $h_j=x_{j+1}-x_j$,
+$y_j=f(x_j)$라 하고
+$S_j(x)=a_j+b_j(x-x_j)+c_j(x-x_j)^2
++d_j(x-x_j)^3$로 둔다.
+
+$M_j=S''(x_j)$ 및 함수값 조건으로부터
+
+\[
+a_j=y_j,\quad c_j=M_j/2,\quad
+d_j=\frac{M_{j+1}-M_j}{6h_j},\quad
+b_j=\frac{y_{j+1}-y_j}{h_j}
+-\frac{h_j}{6}(2M_j+M_{j+1}).
+\]
+
+내부 노드에서
+$S'_{j-1}(x_j)=S'_j(x_j)$를 적용하면
+삼중대각 시스템
+
+\[
+\boxed{
+h_{j-1}M_{j-1}+2(h_{j-1}+h_j)M_j
++h_jM_{j+1}
+=6\left(
+\frac{y_{j+1}-y_j}{h_j}
+-\frac{y_j-y_{j-1}}{h_{j-1}}
+\right)
+}
+\]
+
+($j=1,\dots,n-1$)을 얻는다.
+
+Natural 경계 조건은 $M_0=M_n=0$이고,
+Clamped 조건 $S'(x_0)=f'(x_0)$,
+$S'(x_n)=f'(x_n)$에서는
+
+\[
+\begin{aligned}
+2h_0M_0+h_0M_1
+&=6\left(
+\frac{y_1-y_0}{h_0}-f'(x_0)
+\right),\\
+h_{n-1}M_{n-1}+2h_{n-1}M_n
+&=6\left(
+f'(x_n)-\frac{y_n-y_{n-1}}{h_{n-1}}
+\right).
+\end{aligned}
+\]
+
+$g(x)=e^x$에서 $g''(0)=1$, $g''(1)=e$이므로
+자연 조건은 실제 끝점 곡률과 불일치하여
+최대오차가 $O(h^2)$이다.
+
+정확한 끝점 기울기를 쓰는 Clamped와
+처음·마지막 내부 노드에서
+$S'''$ 연속을 부과하는 not-a-knot은
+매끄러운 함수에서 $O(h^4)$ 정확도를 보인다.
+
+Thomas 알고리즘:
+$a_iu_{i-1}+b_iu_i+c_iu_{i+1}=d_i$
+($a_0=c_n=0$)에 대해
+$c'_0=c_0/b_0$, $d'_0=d_0/b_0$로 시작한다.
+
+$i=1,\dots,n$에서
+
+\[
+q_i=b_i-a_ic'_{i-1},\qquad
+d'_i=(d_i-a_id'_{i-1})/q_i,\qquad
+c'_i=c_i/q_i\quad(i<n)
+\]
+
+를 계산하고
+$u_n=d'_n$,
+$u_i=d'_i-c'_iu_{i+1}$로 후진 대입한다.
+연산량은 $O(n)$이다.
+
+
+\subsection{Linear Least Squares (D3)}
+
+$m$차 다항식
+$p_m(t)=\sum_{k=0}^m c_kt^k$의
+Vandermonde 행렬은
+$V_{ik}=t_i^k$ ($k=0,\ldots,m$)이다.
+
+$\nabla_c\|Vc-y\|_2^2=2V^T(Vc-y)=0$에서
+정규방정식
+$\boxed{V^TVc=V^Ty}$를 얻는다.
+
+Householder 반사에서 $x\ne0$,
+$s=\operatorname{sign}(x_1)$
+($x_1=0$이면 $s=1$),
+$v=x+s\|x\|_2e_1$로 두면
+
+\[
+H=I-2vv^T/(v^Tv),\quad
+Hx=-s\|x\|_2e_1.
+\]
+
+반사를 반복해 축약 QR 분해
+$V=QR$ ($Q^TQ=I$, $R$은 상삼각행렬)를
+얻고 $\boxed{Rc=Q^Ty}$를 후진 대입한다.
+
+$V$의 열이 선형독립이면
+$\operatorname{cond}_2(V^TV)
+=\operatorname{cond}_2(V)^2$이다.
+따라서 정규방정식은 조건수가 제곱되어
+불안정할 수 있다.
+
+$\tau=(t-1900)/110$은 연도를
+$[-1,1]$로 조정해 Vandermonde 조건수를 개선한다.
+
+LOOCV는 $i$번째 관측값을 제외한 적합의
+예측값 $\hat y_{(-i)}$를 사용하며
+
+\[
+\boxed{
+E_{\mathrm{LOOCV}}
+=\frac1N\sum_{i=1}^N(y_i-\hat y_{(-i)})^2
+}
+\]
+
+가 작은 다항식 차수를 선택한다.
+
+
+\subsection{Nonlinear Least Squares (D4)}
+
+잔차
+$r_i(\boldsymbol p)=m(x_i;\boldsymbol p)-y_i$,
+목적함수
+$S(\boldsymbol p)=\frac12\|\boldsymbol r\|_2^2$라 하자.
+
+일차 선형화
+$\boldsymbol r(\boldsymbol p+\boldsymbol\delta)
+\approx\boldsymbol r+J\boldsymbol\delta$
+($J_{ij}=\partial r_i/\partial p_j$)에
+최소제곱을 적용하면
+
+\[
+\boxed{J^TJ\boldsymbol\delta=-J^T\boldsymbol r}.
+\]
+
+Step halving에서는 $\alpha=1$에서 시작해
+$S(\boldsymbol p+\alpha\boldsymbol\delta)
+<S(\boldsymbol p)$가 될 때까지
+$\alpha\leftarrow\alpha/2$로 줄인 뒤
+$\boldsymbol p\leftarrow
+\boldsymbol p+\alpha\boldsymbol\delta$로 갱신한다.
+
+Michaelis--Menten 모델
+$m(s;V_{\max},K_m)=V_{\max}s/(K_m+s)$의
+잔차와 Jacobian은
+
+\[
+r_i=\frac{V_{\max}s_i}{K_m+s_i}-v_i,\quad
+J_{i,:}=
+\left(
+\frac{s_i}{K_m+s_i},
+-\frac{V_{\max}s_i}{(K_m+s_i)^2}
+\right).
+\]
+
+Logistic 모델
+$m(t)=K/[1+e^{-\rho(t-t_0)}]$에서
+$q_i=e^{-\rho(t_i-t_0)}$,
+$D_i=1+q_i$로 두면
+
+\[
+r_i=\frac K{D_i}-P_i,\quad
+J_{i,:}=
+\left(
+\frac1{D_i},
+\frac{K(t_i-t_0)q_i}{D_i^2},
+-\frac{K\rho q_i}{D_i^2}
+\right).
+\]
+
+Lineweaver--Burk 변환은
+$v_{\mathrm{obs}}=v+\varepsilon$에 대해
+
+\[
+\frac1{v+\varepsilon}
+\approx\frac1v-\frac{\varepsilon}{v^2}
+\]
+
+이므로 변환 오차의 제곱은
+$\varepsilon^2/v^4$에 비례한다.
+따라서 작은 $v$가 과도하게 가중되어
+원래 속도에서의 Gauss--Newton 적합과
+결과가 달라질 수 있다.
+
+
+% =========================================================
+% Part II. Implementation and Verification
+% =========================================================
+
+\section{Implementation and Verification (Part II)}
+
+D5--D8의 알고리즘은 Python과 NumPy의 기본 연산으로
+직접 구현하였다.
+SciPy의 보간·스플라인 함수와
+NumPy의 최소제곱 함수 \texttt{lstsq}는
+검증용 기준으로만 사용하였다.
+난수가 필요한 검증에서는 시드를 고정하여
+재현성을 확보하였다.
 
 \subsection{Algorithm Architecture (D5--D8)}
-\begin{itemize}
-    \item \textbf{Barycentric Interpolation (D5):} Implemented closed-form node and weight generators for both equispaced nodes ($w_j = (-1)^j \binom{n}{j}$) and Chebyshev nodes of the first kind ($x_j = \cos\frac{(2j+1)\pi}{2n+2}$, $w_j = (-1)^j \sin\frac{(2j+1)\pi}{2n+2}$) mapped onto arbitrary intervals $[a,b]$. In \texttt{bary\_eval}, exact node coincidence ($x = x_j$) is checked first to return $y_j$ directly and avoid division by zero, achieving $\mathcal{O}(n)$ evaluation complexity.
-    \item \textbf{Cubic Splines with Thomas Solver (D6):} Implemented an $\mathcal{O}(n)$ tridiagonal solver (\texttt{thomas\_solve}) using forward elimination and back substitution to compute second derivatives $M_j = s''(x_j)$ under both natural ($M_0 = M_n = 0$) and clamped ($s'(x_0)=f'(x_0), s'(x_n)=f'(x_n)$) boundary conditions. Interval lookup uses binary search (\texttt{np.searchsorted}), and piecewise cubics are evaluated via Horner's method to reduce operation count and roundoff accumulation.
-    \item \textbf{Linear Least Squares and LOOCV (D7):} Built a Vandermonde matrix constructor alongside two custom solvers: (i) normal equations ($V^T V c = V^T y$) solved via Gaussian elimination with partial pivoting, and (ii) QR factorization via Householder reflections ($v = x + \operatorname{sign}(x_1)\|x\|_2 e_1$) without explicitly forming $Q$. Leave-one-out cross-validation (\texttt{loocv}) iterates over all $N$ held-out observations to compute the mean squared prediction error.
-    \item \textbf{Gauss-Newton with Step Halving (D8):} Implemented \texttt{gauss\_newton} using our Householder QR solver at each step to solve $\min_\delta \|r(p) + J(p)\delta\|_2$ with analytic Jacobians for both the Michaelis-Menten and logistic models. Backtracking step halving ($t \leftarrow t/2$) is applied whenever a full step fails to decrease the sum of squared errors (SSE), with an option (\texttt{halving=False}) to test pure undamped steps.
+
+\begin{itemize}[leftmargin=*,noitemsep,topsep=2pt]
+
+\item \textbf{Barycentric Interpolation (D5):}
+등간격 노드
+($w_j=(-1)^j\binom nj$)와
+제1종 Chebyshev 노드
+($x_j=\cos\frac{(2j+1)\pi}{2n+2}$,
+$w_j=(-1)^j\sin\frac{(2j+1)\pi}{2n+2}$)의
+생성기와 가중치를 직접 구현하였다.
+
+\texttt{bary\_eval}은 평가점이 노드와 일치하면
+$y_j$를 반환하여 0으로 나누는 문제를 방지하며,
+한 점에서의 평가량은 $O(n)$이다.
+
+\item \textbf{Cubic Splines (D6):}
+Thomas 전진 소거/후진 대입으로 자연 및
+Clamped 경계 조건의 이계도함수
+$M_j=s''(x_j)$를 계산하였다.
+삼중대각 배열을 사용하여
+$O(n)$의 저장 공간을 유지하고,
+\texttt{np.searchsorted}로 구간을 찾아
+Horner 방식으로 각 삼차 다항식을 평가하였다.
+
+\item \textbf{Linear Least Squares (D7):}
+Vandermonde 행렬 생성,
+부분 피벗팅 가우스 소거에 의한
+정규방정식 풀이와 직접 구현한
+Householder QR 풀이를 작성하였다.
+\texttt{loocv}는 각 관측점을 하나씩 제외하고
+재적합한 뒤 평균 제곱 예측오차를 계산한다.
+
+\item \textbf{Gauss--Newton (D8):}
+Michaelis--Menten 및 Logistic 모델의
+해석적 Jacobian을 사용하고,
+자체 Householder QR 솔버로
+$\min_\delta\|r(p)+J(p)\delta\|_2$를 풀었다.
+SSE가 감소하지 않으면
+Step Halving으로 보폭을 절반씩 줄인다.
+
 \end{itemize}
 
+
 \subsection{Solver Verification Results}
-Each custom solver was verified against exact analytical solutions, synthetic ground-truth data, or library reference implementations. Errors are measured in the $L_\infty$ norm ($\|e\|_\infty = \max_i |e_i|$) on fine evaluation grids ($2001$ points for D5; $1000$ points for D6).
+
+검증에서는 정확한 다항식, 합성자료의 참값 및
+라이브러리 기준해를 비교하였다.
+
+오차는 해당 검증 항목에서의 최대 절댓값 오차이며,
+D5의 함수값 평가 격자는 2,001개,
+D6의 평가 격자는 1,000개이다.
+
+\begin{table}[H]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.08}
+
+\caption{D5--D8의 수치 구현 검증 결과.}
+\label{tab:verification}
+
+\begin{tabular}{@{}cp{0.37\linewidth}p{0.31\linewidth}r@{}}
+\toprule
+\textbf{Task} &
+\textbf{Test case} &
+\textbf{Reference} &
+\textbf{Error} \\
+\midrule
+
+D5 & Weight formula ($n=10$, Cheb.) &
+Direct product formula & $2.60\times10^{-15}$ \\
+
+ & Polynomial reproduction ($n=10$, Cheb./Equi.) &
+Exact polynomial & $2.70/5.30\times10^{-15}$ \\
+
+ & Runge function ($n=20$, Cheb./Equi.) &
+$f_R$, 2,001-point grid & $0.0153/59.82$ \\
+
+ & Evaluator ($n=10$, Cheb.) &
+SciPy reference & $6.70\times10^{-16}$ \\
+\midrule
+
+D6 & Clamped spline, 6 intervals &
+Exact cubic & $7.11\times10^{-15}$ \\
+
+ & Natural/Clamped splines &
+SciPy CubicSpline & $3.60/3.60\times10^{-15}$ \\
+\midrule
+
+D7 & Normal equations, quadratic fit &
+NumPy lstsq & $2.22\times10^{-16}$ \\
+
+ & Householder QR, quadratic fit &
+NumPy lstsq & $4.44\times10^{-16}$ \\
+
+ & Degree-5 polynomial, 15 points &
+Exact coefficients & $4.30\times10^{-15}$ \\
+\midrule
+
+D8 & Householder QR ($30\times4$) &
+NumPy lstsq & $2.22\times10^{-16}$ \\
+
+ & Jacobian (MM/Logistic) &
+Central differences &
+$1.49\times10^{-7}/8.53\times10^{-6}$ \\
+
+ & Noiseless Michaelis--Menten &
+True $(200,0.08)$ & SSE $=0$ (7 iter.) \\
+
+ & Noiseless Logistic &
+True $(480,0.021,1985)$ &
+SSE $=2.43\times10^{-26}$ \\
+
+\bottomrule
+\end{tabular}
+\end{table}
+
+D5는 10차 다항식을 약 $10^{-15}$의 오차로 재현했다.
+Runge 함수 20차 보간의 최대오차는
+등간격에서 59.82,
+Chebyshev에서 0.0153으로 나타났다.
+
+D6의 Clamped 스플라인은 양 끝 기울기를 정확히
+주었을 때 삼차 다항식을
+$7.11\times10^{-15}$ 이내로 복원하였다.
+Natural 경계 조건의 경우 실제 끝점 곡률과 달라
+정확한 복원이 되지 않는다.
+
+D7은 조건이 좋은 문제에서 두 해법 모두
+\texttt{numpy.linalg.lstsq}와
+약 $10^{-16}$ 수준에서 일치하였다.
+스케일된 인구 데이터
+($N=23$, $m=12$,
+$\operatorname{cond}(V^TV)\approx4.4\times10^8$)에서는
+QR 해와 정규방정식 해의 정확도에 차이가 나타났다.
+
+D8은 잡음이 있는 합성 Michaelis--Menten 자료에서
+초기값 $(100,1)$로 시작할 때
+Step Halving을 적용하면 8회 반복 후
+SSE가 183.756으로 수렴했으나,
+적용하지 않으면 30회 반복 후
+SSE가 약 $6.68\times10^{76}$까지 증가하였다.
+
+
+% =========================================================
+% Part III. Analysis
+% =========================================================
+
+\section{Analysis (Part III)}
+
+\subsection{Runge's Phenomenon (D9)}
+
+D5의 barycentric 보간법으로
+$f_R(x)=1/(1+25x^2)$ ($-1\le x\le1$)를
+10차와 20차에서 등간격 및 Chebyshev 노드로
+보간하였다.
+
+2,001개 평가점에서 최대오차를 구하고,
+$n=4,\ldots,40$에 대해서도
+semilog 그래프로 비교했다.
+
+보간 차수에 따른 최대오차는
+표~\ref{tab:d9}에 정리하였다.
 
 \begin{table}[htbp]
 \centering
 \small
-\setlength{\tabcolsep}{4pt}
-\caption{Verification of custom numerical implementations (D5--D8) measured in the $L_\infty$ norm against exact or library reference solutions.}
-\label{tab:verification}
-\renewcommand{\arraystretch}{1.15}
-\begin{tabular}{@{}cp{5.3cm}p{4.3cm}p{4.3cm}@{}}
+\caption{Runge 함수의 최대 절대오차}
+\label{tab:d9}
+
+\begin{tabular}{ccc}
 \toprule
-\textbf{Task} & \textbf{Solver / Test Case} & \textbf{Reference Solution} & \textbf{Max Error ($L_\infty$)} \\ \midrule
-D5 & Closed-form weights vs. def. ($n=10$, Cheb.) & Direct $\mathcal{O}(n^2)$ product formula & $2.60 \times 10^{-15}$ \\
-   & Polynomial reproduction ($n=10$, Cheb. / Equi.) & Exact degree-$10$ polynomial & $2.70 \times 10^{-15}$ / $5.30 \times 10^{-15}$ \\
-   & Runge function ($n=20$, Cheb. / Equi.) & Exact $f_R(x)$ on $2001$-pt grid & $1.53 \times 10^{-2}$ / $59.82$ \\
-   & Barycentric evaluator ($n=10$, Cheb.) & \texttt{scipy.interpolate} & $6.70 \times 10^{-16}$ \\ \midrule
-D6 & Clamped cubic spline ($6$ subintervals) & Exact cubic $3x^3 - 2x^2 + 5x - 1$ & $7.11 \times 10^{-15}$ \\
-   & Natural / Clamped spline ($6$ subintervals) & \texttt{scipy.interpolate.CubicSpline} & $3.60 \times 10^{-15}$ / $3.60 \times 10^{-15}$ \\ \midrule
-D7 & Normal equations ($5$-pt quadratic test) & \texttt{numpy.linalg.lstsq} & $2.22 \times 10^{-16}$ \\
-   & Householder QR ($5$-pt quadratic test) & \texttt{numpy.linalg.lstsq} & $4.44 \times 10^{-16}$ \\
-   & Exact degree-$5$ polynomial recovery ($15$ pts) & True polynomial coefficients & $4.30 \times 10^{-15}$ (QR) \\ \midrule
-D8 & Householder QR ($30 \times 4$ random matrix) & \texttt{numpy.linalg.lstsq} & $2.22 \times 10^{-16}$ \\
-   & Analytic vs. num. Jacobian (MM / Logistic) & Central finite diff. ($h=10^{-6}$) & $1.49 \times 10^{-7}$ / $8.53 \times 10^{-6}$ \\
-   & Gauss-Newton on noise-free synthetic MM & True $(V_{\max}, K_m) = (200, 0.08)$ & $\text{SSE} = 0.0$ ($7$ iters) \\
-   & Gauss-Newton on noise-free synthetic Logistic & True $(K, r, t_0) = (480, 0.021, 1985)$ & $\text{SSE} = 2.43 \times 10^{-26}$ ($5$ iters) \\ \bottomrule
+$n$ & Equispaced & Chebyshev \\
+\midrule
+10 & 1.9156 & 0.1092 \\
+20 & 59.8223 & 0.0153 \\
+40 & $1.05\times10^5$ & $2.89\times10^{-4}$ \\
+\bottomrule
 \end{tabular}
 \end{table}
 
-Key verification observations confirm the correctness of all modules:
-\begin{enumerate}[noitemsep]
-    \item \textbf{D5:} Degree-$n$ polynomials are recovered to machine precision ($\sim 10^{-15}$), while for $n=20$ on equispaced nodes, large binomial weights ($\binom{20}{10} = 184{,}756$) introduce mild floating-point roundoff ($3.7 \times 10^{-12}$). On $f_R(x)$ at $n=20$, the maximum errors ($59.82$ equispaced vs.\ $0.0153$ Chebyshev) match the project sanity checks ($\approx 60$ and $\approx 0.015$).
-    \item \textbf{D6:} Providing exact end derivatives allows the clamped spline to reproduce a cubic polynomial to $7.11 \times 10^{-15}$, whereas the natural spline exhibits an expected $0.393$ error because it enforces $M_0 = M_n = 0$ where $f'' \neq 0$.
-    \item \textbf{D7:} On well-conditioned systems, both normal equations and Householder QR match \texttt{numpy.linalg.lstsq} to machine precision ($\sim 10^{-16}$). On the scaled population data ($N=23, m=12$, $\operatorname{cond}(V^TV) = 4.4 \times 10^8$), QR maintains $1.1 \times 10^{-9}$ accuracy compared to $5.0 \times 10^{-6}$ for normal equations.
-    \item \textbf{D8:} From the poor initial guess $(100, 1)$ on noisy synthetic Michaelis-Menten data, enabling step halving converges in $8$ iterations ($\text{SSE} = 183.756$), whereas disabling step halving diverges ($\text{SSE} = 6.68 \times 10^{76}$ after $30$ iterations).
-\end{enumerate}
+표~\ref{tab:d9}처럼 등간격 노드에서는
+양 끝점 근처 진동이 심해졌지만
+Chebyshev 노드에서는 오차가 감소했다.
 
-% ==============================================================================
-% 4. ANALYSIS (~4 - 4.5 pages) -> [Part III: D9 - D14 (+ Optional Part IV)]
-% ==============================================================================
-\section{Analysis}
+D1의 $\omega_n(x)=\prod_j(x-x_j)$에 대해
+Chebyshev 근 노드는
+$\max|\omega_n|=2^{-n}$을 만족한다.
+또한 등간격 노드의 Lebesgue 상수는
+지수적으로, Chebyshev 노드는 $O(\log n)$으로
+증가하므로 고차 등간격 보간의 오차 증폭이 크다.
 
-\subsection{Runge's Phenomenon and Lebesgue Growth (D9)}
-% TODO: Part III (D9) 그래프 및 분석 붙여넣기
 
-\subsection{Cubic Spline Convergence and Comparison on $f_R$ (D10)}
-% TODO: Part III (D10) 그래프 및 분석 붙여넣기
+\subsection{Spline Convergence and Runge Comparison (D10)}
 
-\subsection{Conditioning of Polynomial Fitting (D11)}
-% TODO: Part III (D11) 표 및 분석 붙여넣기
+$g(x)=e^x$ ($0\le x\le1$)에 대해
+$h=1/4,1/8,\ldots,1/256$에서
+Natural과 Clamped 스플라인의 최대오차를 비교했다.
 
-\subsection{Model Order Selection and Extrapolation (D12)}
-% TODO: Part III (D12) 그래프, 표 및 분석 붙여넣기
+인접 격자의 관측 수렴 차수는
+$p=\log_2[E(h)/E(h/2)]$로 계산했다.
 
-\subsection{Puromycin: Lineweaver-Burk vs. Gauss-Newton (D13)}
-% TODO: Part III (D13) 표, 그래프 및 분석 붙여넣기
-
-\subsection{Logistic Growth and Cross-Check (D14)}
-% TODO: Part III (D14) 결과, 2020 예측 비교 및 Golden-section 교차검증 붙여넣기
-
-% ==============================================================================
-% 5. DISCUSSION (~0.5 - 1 page) -> [D15 + AI Disclosure]
-% ==============================================================================
-\section{What Did Not Work and What We Would Do Next (D15)}
-\subsection{Model Selection and Limitations}
-% TODO: Part III (D15) 논의 붙여넣기
-
-\subsection{Use of AI Assistants}
-% TODO: AI 도구 활용 내역 명시 (학습, 디버깅, 문서 구조화 등)
-
-% ==============================================================================
-% 6. CONTRIBUTION STATEMENT (~0.3 page)
-% ==============================================================================
-\section{Contribution Statement}
-\begin{itemize}[noitemsep]
-    \item \textbf{Member 1:} % 역할 한 줄 요약
-    \item \textbf{Member 2 (한은이):} Implemented barycentric interpolation and Chebyshev nodes (D5) and verified against analytic polynomials and SciPy.
-    \item \textbf{Member 3 (장서인):} Implemented natural and clamped cubic splines with the Thomas solver (D6) and verified cubic reproduction.
-    \item \textbf{Member 4 (박용규):} Implemented normal equations, Householder QR, and LOOCV (D7) and conducted conditioning checks.
-    \item \textbf{Member 5 (김예지):} Implemented Gauss-Newton with step halving (D8) and verified on synthetic nonlinear models.
-\end{itemize}
-
-% ==============================================================================
-% APPENDIX (Excluded from 8-12 page limit)
-% ==============================================================================
-\newpage
-\appendix
-\section{Code Repository and Reproducibility Instructions}
-% TODO: GitHub 저장소 링크 및 README 재현 방법 요약
-
-% ==============================================================================
-% REQUIRED CHECKLIST (Must be on the LAST PAGE)
-% ==============================================================================
-\newpage
-\section*{Required Checklist}
 \begin{table}[htbp]
 \centering
-\renewcommand{\arraystretch}{1.25}
-\begin{tabular}{@{}clp{8.5cm}l@{}}
+\small
+\caption{D10 수렴 및 Runge 비교 요약}
+\label{tab:d10}
+
+\begin{tabular}{lccc}
 \toprule
-\textbf{Done} & \textbf{Item} & \textbf{Task} & \textbf{Location (Sec / Fig / Tab)} \\ \midrule
-$\checkmark$ & D1 & Error formula, node-polynomial bounds, barycentric/Newton form & Sec. 2.1 \\
-$\checkmark$ & D2 & Spline tridiagonal systems (natural, clamped) and error orders explained & Sec. 2.2 \\
-$\checkmark$ & D3 & Normal equations vs QR, conditioning, scaling, LOOCV defined & Sec. 2.3 \\
-$\checkmark$ & D4 & Residuals and Jacobians for both models; Gauss-Newton step; weighting argument & Sec. 2.4 \\
-$\checkmark$ & D5 & Polynomial interpolant and Chebyshev nodes, verified & Sec. 3.1--3.2, Tab. \ref{tab:verification} \\
-$\checkmark$ & D6 & Natural and clamped splines with own Thomas solver, verified & Sec. 3.1--3.2, Tab. \ref{tab:verification} \\
-$\checkmark$ & D7 & Own normal-equation and QR least squares; LOOCV & Sec. 3.1--3.2, Tab. \ref{tab:verification} \\
-$\checkmark$ & D8 & Own Gauss-Newton with step halving, verified on synthetic data & Sec. 3.1--3.2, Tab. \ref{tab:verification} \\
-$\checkmark$ & D9 & Figs: Runge interpolants; error vs $n$ for both node sets & Sec. 4.1 \\
-$\checkmark$ & D10 & Fig: spline convergence, slopes 2 and 4; spline vs polynomial on $f_R$ & Sec. 4.2 \\
-$\checkmark$ & D11 & Table: $\text{cond}(V^T V)$ raw vs scaled; NE vs QR coefficients & Sec. 4.3 \\
-$\checkmark$ & D12 & Fig/table: training vs LOOCV error, chosen $m$, 2020/2030 extrapolation & Sec. 4.4 \\
-$\checkmark$ & D13 & Table and fig: Lineweaver-Burk vs Gauss-Newton; SSE histories & Sec. 4.5 \\
-$\checkmark$ & D14 & Logistic fit, 2020 prediction, comparison & Sec. 4.6 \\
-$\checkmark$ & D15 & Discussion & Sec. 5.1 \\
-$\checkmark$ & -- & Report structure, contribution statement, reproducible code with README & Sec. 1--6, App. A \\
-$\checkmark$ & -- & Presentation & Slides submitted \\ \bottomrule
+방식 & 조건 & 최대오차 & 관측 차수 \\
+\midrule
+
+Natural & $h=1/4\to1/256$
+& $8.22\times10^{-3}\to2.04\times10^{-6}$
+& 1.996 \\
+
+Clamped & $h=1/4\to1/256$
+& $2.64\times10^{-5}\to1.65\times10^{-12}$
+& 3.989 \\
+
+Runge: Chebyshev polynomial & $n=40$
+& $2.89\times10^{-4}$ & -- \\
+
+Runge: Clamped spline & $n=40$
+& $2.78\times10^{-4}$ & -- \\
+
+\bottomrule
 \end{tabular}
 \end{table}
+
+Natural은 $g''(0)=1$, $g''(1)=e$와 달리
+끝점 곡률을 0으로 고정하므로 약 2차 수렴을
+보였고, 실제 끝점 기울기를 넣은 Clamped는
+약 4차 수렴을 보였다.
+
+Runge 함수에서도 등간격 고차 다항식과 달리
+Clamped 스플라인은 안정적이며
+$n=40$에서 Chebyshev 보간과 오차가 비슷했다.
+
+다만 $n=50$에서는 Chebyshev 오차가
+$3.97\times10^{-5}$로
+스플라인($1.12\times10^{-4}$)보다 작았다.
+
+
+\subsection{Conditioning of Polynomial Fitting (D11)}
+
+미국 인구 자료 23개(1790--2010년)에 대해
+$m=1,\ldots,12$의 Vandermonde 행렬을 만들고,
+원 연도 $t$와 $\tau=(t-1900)/110$을 비교했다.
+
+표의 상대 차이는
+$\|c_{\rm NE}-c_{\rm QR}\|_2/\|c_{\rm QR}\|_2$이다.
+
+\begin{table}[htbp]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+
+\caption{차수별 조건수, NE--QR 계수 상대 차이 및 잔차 노름.
+원 연도의 $>10^{16}$은 수치적 구별이 어려운 영역을 뜻한다.}
+\label{tab:d11}
+
+\begin{tabular}{rccccc}
+\toprule
+$m$ &
+$\operatorname{cond}(V^TV)$ raw &
+scaled &
+Rel. raw &
+Rel. scaled &
+Residual NE/QR raw (scaled) \\
+\midrule
+
+1 & $3.0\!\times\!10^9$ & 2.8
+& $7.3\!\times\!10^{-14}$ & $2.2\!\times\!10^{-16}$
+& 128.25/128.25 (128.25) \\
+
+2 & $>10^{16}$ & 13
+& $1.5\!\times\!10^{-10}$ & $3.2\!\times\!10^{-16}$
+& 13.55/13.55 (13.55) \\
+
+3 & $>10^{16}$ & 57
+& $8.2\!\times\!10^{-8}$ & $1.4\!\times\!10^{-15}$
+& 11.99/11.99 (11.99) \\
+
+4 & $>10^{16}$ & 300
+& $5.5\!\times\!10^{-4}$ & $1.4\!\times\!10^{-15}$
+& 11.53/11.53 (11.53) \\
+
+5 & $>10^{16}$ & $1.5\!\times\!10^3$
+& 1.3 & $2.3\!\times\!10^{-14}$
+& 11.54/11.50 (11.50) \\
+
+6 & $>10^{16}$ & $8.5\!\times\!10^3$
+& 1.0 & $1.4\!\times\!10^{-13}$
+& 11.52/10.35 (10.35) \\
+
+7 & $>10^{16}$ & $4.6\!\times\!10^4$
+& 1.0 & $2.1\!\times\!10^{-13}$
+& 32.29/10.31 (10.31) \\
+
+8 & $>10^{16}$ & $2.7\!\times\!10^5$
+& 1.0 & $1.4\!\times\!10^{-12}$
+& 11.51/9.53 (9.54) \\
+
+9 & $>10^{16}$ & $1.6\!\times\!10^6$
+& 1.0 & $1.5\!\times\!10^{-11}$
+& 11.52/10.55 (9.24) \\
+
+10 & $>10^{16}$ & $1.0\!\times\!10^7$
+& 1.0 & $4.4\!\times\!10^{-11}$
+& 11.53/11.69 (8.73) \\
+
+11 & $>10^{16}$ & $6.4\!\times\!10^7$
+& 1.0 & $9.3\!\times\!10^{-10}$
+& 11.03/28.29 (6.16) \\
+
+12 & $>10^{16}$ & $4.4\!\times\!10^8$
+& 1.0 & $8.1\!\times\!10^{-9}$
+& 11.34/15.18 (4.98) \\
+
+\bottomrule
+\end{tabular}
+\end{table}
+
+원 연도에서는 $m=2$부터
+$\operatorname{cond}(V^TV)>10^{16}$이며
+$m=5$에서 NE--QR 계수 상대 차이가 약 1.3에 이른다.
+
+반면 스케일한 연도는 $m=12$에서도
+조건수가 $4.4\times10^8$이고
+두 해법의 잔차가 근접한다.
+
+따라서 스케일링과 QR 사용이
+고차 피팅의 수치적 불안정을 완화한다.
+
+
+\subsection{Model Order Selection and Extrapolation (D12)}
+
+스케일한 연도와 QR을 이용해
+차수 1--12의 훈련 RMS
+($\|Vc-y\|_2/\sqrt N$),
+LOOCV RMS 및 2020/2030 외삽을 비교하였다.
+
+실제 2020년 인구는 331.449백만 명이며
+학습에서 제외하였다.
+
+\begin{table}[htbp]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{5pt}
+
+\caption{미국 인구 자료 다항식 차수 선택 및 외삽 (인구: 백만 명)}
+\label{tab:d12}
+
+\begin{tabular}{rccccc}
+\toprule
+$m$ & Train RMS & LOOCV RMS &
+2020 예측 & 2020 절대오차 & 2030 예측 \\
+\midrule
+
+1 & 26.742 & 30.267 & 267.2 & 64.2 & 280.8 \\
+2 & 2.825 & 3.246 & 335.0 & 3.6 & 365.5 \\
+
+\textbf{3} & \textbf{2.500} & \textbf{2.898}
+& \textbf{339.5} & \textbf{8.1} & \textbf{372.3} \\
+
+4 & 2.405 & 3.013 & 342.7 & 11.2 & 378.1 \\
+5 & 2.398 & 3.425 & 343.8 & 12.4 & 380.7 \\
+6 & 2.159 & 3.069 & 334.3 & 2.9 & 354.6 \\
+7 & 2.150 & 3.519 & 331.8 & 0.3 & 346.1 \\
+8 & 1.989 & 5.055 & 348.5 & 17.1 & 413.0 \\
+9 & 1.926 & 13.771 & 364.8 & 33.4 & 490.4 \\
+10 & 1.819 & 25.770 & 330.2 & 1.2 & 297.2 \\
+11 & 1.285 & 23.387 & 205.8 & 125.6 & $-511.2$ \\
+12 & 1.038 & 14.006 & 69.7 & 261.7 & $-1532.0$ \\
+
+\bottomrule
+\end{tabular}
+\end{table}
+
+훈련 RMS는 차수가 증가할수록 감소하지만
+LOOCV RMS는 $m=3$에서 최소(2.898)였다.
+
+3차 모델의 2020년 예측은 339.5백만 명
+(오차 8.1), 2030년 예측은 372.3백만 명이다.
+
+고차 모델은 2030년을 음수로 예측하기도 하므로,
+단일 검증점의 우연한 적중보다
+LOOCV를 이용한 차수 선택이 적절하다.
+
+다만 LOOCV는 자료 범위 내부의 예측력 평가이며
+장기 외삽을 보장하지 않는다.
+
+
+\subsection{Puromycin: Lineweaver--Burk vs. Gauss--Newton (D13)}
+
+Puromycin 효소 자료($N=12$)에
+$v(s)=V_{\max}s/(K_m+s)$를 적합했다.
+
+Lineweaver--Burk는 $1/v$에서 선형 회귀하고,
+Gauss--Newton은 측정 속도 $v$의 SSE를
+직접 최소화한다.
+
+\begin{table}[htbp]
+\centering
+\small
+
+\caption{Puromycin 원본 속도 기준 비교}
+\label{tab:d13}
+
+\begin{tabular}{lcccc}
+\toprule
+방법 & $V_{\max}$ & $K_m$ & SSE & 반복 \\
+\midrule
+LB & 195.8027 & 0.048407 & 1920.64 & -- \\
+GN (LB 초기값) & 212.6837 & 0.064121 & 1195.45 & 9 \\
+GN (100,1), halving & 212.6837 & 0.064121 & 1195.45 & 14 \\
+GN (100,1), no halving & -- & -- & $2.35\times10^{14}$ & 15 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+GN은 LB보다 원본 속도 SSE를 약 37.76\% 감소시켰다.
+
+$1/(v+\varepsilon)\approx1/v-\varepsilon/v^2$이므로
+역수 변환 후 오차 분산은 약
+$\sigma^2/v^4$가 되어
+작은 속도 관측치에 더 큰 비중이 주어진다.
+
+나쁜 초기값 $(100,1)$의 감쇠 없는 GN은
+과도한 단계량 때문에 발산했지만,
+step halving을 적용하면 14회에 수렴했다.
+
+이는 $J^TJ$에 기반한 선형 근사가 초기값에서
+부정확할 때 보폭 제어가 필요함을 보여 준다.
+
+
+\subsection{Logistic Growth and Cross-Check (D14)}
+
+1790--2010년 미국 인구에
+$P(t)=K/(1+e^{-r(t-t_0)})$를 적합하고,
+2020년 실제값 331.449백만 명으로
+외삽을 검증했다.
+
+\begin{table}[htbp]
+\centering
+\small
+
+\caption{로지스틱과 3차 다항식 외삽 비교}
+\label{tab:d14}
+
+\begin{tabular}{lccccc}
+\toprule
+방법 & $K$ & $r$ & $t_0$ &
+훈련 SSE & 2020 예측 (오차) \\
+\midrule
+
+GN Logistic & 483.80 & 0.02083 & 1984.94
+& 520.28 & 326.514 (1.49\%) \\
+
+부분 선형화+GS & 398.10 & 0.02521 & 1963.95
+& 1310.32 & 320.167 (3.40\%) \\
+
+3차 다항식 & -- & -- & --
+& 143.75 & 339.521 (2.44\%) \\
+
+\bottomrule
+\end{tabular}
+\end{table}
+
+GN Logistic은 다항식보다 훈련 SSE는 크지만
+2020년 상대오차는 작았다.
+
+고정된 $K$에 대해
+$z(P)=\ln(K/P-1)=-r(t-t_0)$로
+선형화하고 황금분할 탐색으로 $K$를 찾는
+교차검증에서는 다른 해가 나왔다.
+
+변환의 민감도
+$|dz/dP|=K/[P(K-P)]$가 $P$에 의존하여
+원본 인구 SSE와 변환 공간의 최소제곱이
+서로 다른 목적함수이기 때문이다.
+
+따라서 일부 검증값은 일치하지 않으며,
+그 차이를 변환 오차의 가중 효과로 해석했다.
 
 \end{document}
