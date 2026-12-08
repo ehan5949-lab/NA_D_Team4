@@ -43,8 +43,8 @@
   \raisebox{5pt}[0pt][0pt]{\color{black!45}\scriptsize \insertframenumber/\inserttotalframenumber\hspace{6mm}}
 }
 
-% 표지 디자인 + 우측 하단 반투명 전남대 로고
-\setbeamertemplate{title page}{
+
+\setbeamertemplate{title age}{
   \vspace*{2.2em}
   \noindent{\footnotesize\color{forest}\textbf{\insertsubtitle}}\\[0.5em]
   {\fontsize{22}{26}\selectfont\bfseries\color{black!90}\inserttitle}\\[0.4em]
@@ -126,7 +126,7 @@
 \begin{itemize}\setlength{\itemsep}{3pt}
     \item Puromycin: Lineweaver--Burk vs. Gauss--Newton
     \item 미국 인구: 로지스틱 성장 모델 및 부분 선형화
-    \item 보폭 제어(Step Halving)에 따른 수렴성 비교
+    \item 스텝 반감법(Step Halving)에 따른 수렴성 비교
 \end{itemize}
 }
 \vspace{0.9em}
@@ -513,14 +513,14 @@ $10^{-3}$ & 0.6137 & 0.0819 \\
 \greencard{3. 실험에서 확인한 한계 (What Did Not Work)}{
 \begin{itemize}\setlength{\itemsep}{2pt}
     \item 등간격 고차 보간: $n=20$에서 최대오차 59.8로 발산
-    \item non-scale 정규방정식: $m=5$에서 계수 정확도 붕괴
+    \item Unscaled 정규방정식: $m=5$에서 계수 정확도 붕괴
     \item 역수·로그 선형화: 작은 값의 오차를 증폭시켜 해 왜곡
-    \item Gauss--Newton(감쇠 x): 나쁜 초기값에서 발산
+    \item 감쇠 없는 Gauss--Newton: 나쁜 초기값에서 발산
     \item Ridge 전역 최소 LOOCV: 좁은 골짜기($\lambda=10^{-8}$) 선택 시 과적합 잔존
 \end{itemize}
 }
 \vspace{0.6em}
-$\Rightarrow$ 차수나 반복 횟수보단 \textbf{\color{forest}노드, 기저, 변수 척도, 오차 척도}의 선택이 결과를 좌우함.
+$\Rightarrow$ 차수나 반복 횟수보다 \textbf{\color{forest}노드, 기저, 변수 척도, 오차 척도}의 선택이 결과를 좌우함.
 \end{minipage}
 \end{frame}
 
@@ -534,13 +534,13 @@ $\Rightarrow$ 차수나 반복 횟수보단 \textbf{\color{forest}노드, 기저
 \toprule
 \textbf{\color{forest}데이터 조건} & \textbf{\color{forest}권장 기법} & \textbf{\color{forest}실험 기반 선택 근거 (D9--D19)} \\
 \midrule
-\textbf{노이즈 x + 노드 선택 가능} & \textbf{Chebyshev 보간}\newline (Barycentric 공식) & 등간격 보간은 $n=40$에서 $1.05\times 10^5$로 발산하나, Chebyshev는 $2.89\times 10^{-4}$로 수렴 (D9) \\
+\textbf{노이즈 없음 + 노드 선택 가능} & \textbf{Chebyshev 보간}\newline (Barycentric 공식) & 등간격 보간은 $n=40$에서 $1.05\times 10^5$로 발산하나, Chebyshev는 $2.89\times 10^{-4}$로 수렴 (D9) \\
 \midrule
-\textbf{노이즈 x + 노드 고정} & \textbf{Clamped 큐빅 스플라인}\newline (끝점 모를시 Not-a-knot) & Natural 조건은 끝점 곡률 왜곡으로 $\mathcal{O}(h^2)$에 머무르나, Clamped는 $\mathcal{O}(h^4)$ 달성 (D10) \\
+\textbf{노이즈 없음 + 노드 고정} & \textbf{Clamped 큐빅 스플라인}\newline (끝점 모를 시 Not-a-knot) & Natural 조건은 끝점 곡률 왜곡으로 $\mathcal{O}(h^2)$에 머무르나, Clamped는 $\mathcal{O}(h^4)$ 달성 (D10) \\
 \midrule
-\textbf{노이즈 o + 구간 내 추세} & \textbf{스케일링 + QR 최소제곱}\newline 또는 \textbf{평활 스플라인} & 비스케일 $V^TV$는 $m=5$에서 붕괴하며, LOOCV($m=3$) 또는 $\lambda=10^{-4}$로 과적합 억제 (D11, D12, D18) \\
+\textbf{노이즈 있음 + 구간 내 추세} & \textbf{스케일링 + QR 최소제곱}\newline 또는 \textbf{평활 스플라인} & Unscaled $V^TV$는 $m=5$에서 붕괴하며, LOOCV($m=3$) 또는 $\lambda=10^{-4}$로 과적합 억제 (D11, D12, D18) \\
 \midrule
-\textbf{노이즈 o + 외삽 및 비선형 모형} & \textbf{원본 스케일 GN / LM}\newline (곱셈 잡음 시 $\ln y$ 허용) & 역수·로그 선형화는 저농도·초기 오차를 증폭시키며, 원본 스케일 GN이 예측 오차를 최소화함 (D13, D14, D19) \\
+\textbf{노이즈 있음 + 외삽 및 비선형 모형} & \textbf{원본 스케일 GN / LM}\newline (곱셈 잡음 시 $\ln y$ 허용) & 역수·로그 선형화는 저농도·초기 오차를 증폭시키며, 원본 스케일 GN이 예측 오차를 최소화함 (D13, D14, D19) \\
 \bottomrule
 \end{tabular}%
 }
