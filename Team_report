@@ -335,14 +335,14 @@ Multiplicative & $0.05$ & $1.000$ & $+0.0059 \pm 0.0032$ & $+0.0001 \pm 0.0002$ 
 % D19
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.90\textwidth]{\detokenize{figD19_lny fitting(1).jpg}}
+\includegraphics[width=0.90\textwidth]{\detokenize{figD19_bias.jpg}}
 \caption{$\ln y$ 직선 피팅 결과 (D19-1)}
 \label{fig:appendix_d19_1}
 \end{figure}
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.90\textwidth]{\detokenize{figD19_lny fitting(2).jpg}}
+\includegraphics[width=0.90\textwidth]{\detokenize{figD19_hist.jpg}}
 \caption{$\ln y$ 직선 피팅 결과 (D19-2)}
 \label{fig:appendix_d19_2}
 \end{figure}
