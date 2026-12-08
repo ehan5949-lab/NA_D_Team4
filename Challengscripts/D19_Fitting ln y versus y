@@ -1,0 +1,238 @@
+# ==============================================================================
+# D19 (초보자용): ln y 를 직선으로 맞추는 방법 vs y 를 직접 맞추는 방법
+# ==============================================================================
+
+import numpy as np                      # 난수 만들기, 평균/표준편차, 배열
+import matplotlib.pyplot as plt         # 그림 그리기
+from math import log                    # 자연로그 ln
+
+
+# ------------------------------------------------------------------------------
+# 1. 가짜 데이터 만들기: 참값 a, b 로 곡선을 만들고 잡음을 더한다
+#    덧셈 잡음      : y = 곡선 + sigma * z        (측정값에 오차가 "더해진다")
+#    곱셈 잡음      : y = 곡선 * exp(sigma * z)   (측정값에 오차가 "곱해진다")
+#    (z 는 평균 0, 표준편차 1 인 정규분포 난수)
+# ------------------------------------------------------------------------------
+def make_data(t_list, a, b, sigma, noise, rng):
+    z = rng.normal(size=len(t_list))                 # 점 개수만큼 난수를 한꺼번에 뽑는다
+    y_list = []                                      # 결과를 담을 빈 리스트
+    for i in range(len(t_list)):                     # 점을 하나씩 만든다
+        clean = a * np.exp(-b * t_list[i])           # 잡음 없는 곡선의 값
+        if noise == "additive":
+            y_list.append(clean + sigma * z[i])      # 덧셈 잡음
+        else:
+            y_list.append(clean * np.exp(sigma * z[i]))   # 곱셈 잡음
+    return y_list
+
+
+# ------------------------------------------------------------------------------
+# 2. 직선 피팅 (최소제곱): y = c0 + c1 * x 에서 c0, c1 을 구한다
+#    공식:  c1 = sum((x-평균x)(y-평균y)) / sum((x-평균x)^2),   c0 = 평균y - c1 * 평균x
+# ------------------------------------------------------------------------------
+def line_fit(x_list, y_list):
+    n = len(x_list)
+    x_mean = sum(x_list) / n                         # x 의 평균
+    y_mean = sum(y_list) / n                         # y 의 평균
+    sxy = 0.0                                        # 분자를 0에서 시작
+    sxx = 0.0                                        # 분모를 0에서 시작
+    for i in range(n):
+        sxy += (x_list[i] - x_mean) * (y_list[i] - y_mean)
+        sxx += (x_list[i] - x_mean) ** 2
+    c1 = sxy / sxx                                   # 기울기
+    c0 = y_mean - c1 * x_mean                        # 절편
+    return c0, c1
+
+
+# ------------------------------------------------------------------------------
+# 3. 방법 A: ln y 직선 피팅
+#    ln y = ln a - b t  이므로  (절편 c0 = ln a, 기울기 c1 = -b)  =>  a = exp(c0), b = -c1
+# ------------------------------------------------------------------------------
+def fit_log(t_list, y_list):
+    for y in y_list:
+        if y <= 0.0:                                 # 0 이하이면 ln 을 취할 수 없다
+            return None                              # 이 반복은 방법 A 를 쓸 수 없다고 알린다
+    ln_y = [log(y) for y in y_list]                  # 모든 y 에 ln 을 취한다
+    c0, c1 = line_fit(t_list, ln_y)                  # (t, ln y) 를 직선으로 맞춘다
+    return np.exp(c0), -c1                           # (a, b) 로 되돌린다
+
+
+# ------------------------------------------------------------------------------
+# 4. 방법 B: y 를 직접 피팅 (Gauss-Newton + step halving)
+#    잔차 r_i = a*exp(-b t_i) - y_i,  제곱합 SSE = sum(r_i^2) 를 최소로 만든다
+#    한 걸음: r 을 선형으로 근사해서 최선의 이동량 (d1, d2) 를 구하고, 너무 크면 절반씩 줄인다
+# ------------------------------------------------------------------------------
+def sse(a, b, t_list, y_list):                       # 잔차 제곱합
+    total = 0.0
+    for i in range(len(t_list)):
+        r = a * np.exp(-b * t_list[i]) - y_list[i]   # 잔차 = 모델 - 데이터
+        total += r * r
+    return total
+
+def fit_direct(t_list, y_list):
+    with np.errstate(all="ignore"):                  # 아주 큰 값 계산 중의 경고 메시지는 무시
+        # --- 시작점: y 가 0 이하인 값만 0.05 로 올려서 ln 직선 피팅 결과를 쓴다
+        clipped = [max(y, 0.05) for y in y_list]
+        c0, c1 = line_fit(t_list, [log(y) for y in clipped])
+        a = np.exp(c0)
+        b = max(-c1, 0.05)
+        current = sse(a, b, t_list, y_list)          # 현재 SSE
+
+        for it in range(100):                        # 최대 100번 반복
+            # --- (1) Jacobian J 와 잔차 r 로 2x2 연립방정식 (J^T J) d = -J^T r 의 숫자들을 모은다
+            A11 = 0.0; A12 = 0.0; A22 = 0.0          # J^T J 의 원소
+            g1 = 0.0; g2 = 0.0                       # -J^T r 의 원소
+            for i in range(len(t_list)):
+                e = np.exp(-b * t_list[i])
+                r = a * e - y_list[i]                # 잔차
+                j1 = e                               # dr/da
+                j2 = -a * t_list[i] * e              # dr/db
+                A11 += j1 * j1
+                A12 += j1 * j2
+                A22 += j2 * j2
+                g1 += -j1 * r
+                g2 += -j2 * r
+            # --- (2) 2x2 연립방정식을 공식으로 푼다 (Cramer 공식)
+            det = A11 * A22 - A12 * A12
+            if abs(det) < 1e-30:                     # 풀 수 없는 경우
+                return a, b, False
+            d1 = (g1 * A22 - A12 * g2) / det         # a 의 이동량
+            d2 = (A11 * g2 - A12 * g1) / det         # b 의 이동량
+            # --- (3) step halving: SSE 가 줄어들 때까지 보폭을 절반씩 줄인다
+            step = 1.0
+            for k in range(31):
+                a_new = a + step * d1
+                b_new = b + step * d2
+                new = sse(a_new, b_new, t_list, y_list)
+                if np.isfinite(new) and new < current:   # 줄었으면 이 걸음을 채택
+                    break
+                step = step / 2.0
+            else:                                    # 31번 줄여도 안 줄면 더 이상 개선 불가
+                size = np.sqrt(d1 * d1 + d2 * d2)
+                small = size < 1e-6 * (np.sqrt(a * a + b * b) + 1e-6)
+                return a, b, bool(small)             # 이동량이 아주 작았으면 "수렴"으로 본다
+            # --- (4) 이동하고 수렴했는지 확인
+            move = step * np.sqrt(d1 * d1 + d2 * d2)
+            a, b, current = a_new, b_new, new
+            if move < 1e-10 * (np.sqrt(a * a + b * b) + 1e-10):
+                return a, b, True
+        return a, b, False                           # 100번 안에 수렴 못 함
+
+
+# ------------------------------------------------------------------------------
+# 5. 몬테카를로: 가짜 데이터를 R 번 만들어 두 방법으로 각각 추정한다
+# ------------------------------------------------------------------------------
+def run_mc(t_list, a_true, b_true, sigma, noise, R, rng):
+    est_log = []                                     # 방법 A 의 (a, b) 추정값들
+    est_dir = []                                     # 방법 B 의 (a, b) 추정값들
+    for _ in range(R):
+        y_list = make_data(t_list, a_true, b_true, sigma, noise, rng)
+        result_a = fit_log(t_list, y_list)
+        if result_a is not None:                     # ln 을 쓸 수 있었던 경우만 기록
+            est_log.append(result_a)
+        a_hat, b_hat, ok = fit_direct(t_list, y_list)
+        if ok:                                       # 수렴한 경우만 기록
+            est_dir.append((a_hat, b_hat))
+    return np.array(est_log), np.array(est_dir)
+
+def bias_and_se(est, a_true, b_true):
+    # 편향 = (추정값의 평균) - 참값,  표준오차 = 표준편차 / sqrt(개수)  (우연으로 생긴 차이인지 판단하는 기준)
+    mean = est.mean(axis=0)
+    se = est.std(axis=0, ddof=1) / np.sqrt(len(est))
+    return mean[0] - a_true, mean[1] - b_true, se[0], se[1]
+
+
+# ------------------------------------------------------------------------------
+# 6. 맞게 짰는지 검증
+# ------------------------------------------------------------------------------
+def check_implementation(t_list, a_true, b_true):
+    print("=== [검증 1] 잡음이 없으면 두 방법 모두 참값을 정확히 복원해야 한다 ===")
+    clean = [a_true * np.exp(-b_true * t) for t in t_list]
+    ra = fit_log(t_list, clean)
+    rb = fit_direct(t_list, clean)
+    print(f"  방법 A: a={ra[0]:.12f}, b={ra[1]:.12f}   (참값 {a_true}, {b_true})")
+    print(f"  방법 B: a={rb[0]:.12f}, b={rb[1]:.12f}   수렴={rb[2]}")
+
+    print("=== [검증 2] 방법 B 를 scipy 의 curve_fit (참조용) 과 비교, 잡음 있는 데이터 1개 ===")
+    rng = np.random.default_rng(1)
+    y_list = make_data(t_list, a_true, b_true, 0.2, "additive", rng)
+    mine = fit_direct(t_list, y_list)
+    try:
+        from scipy.optimize import curve_fit         # 참조용으로만 사용
+        ref, _ = curve_fit(lambda t, a, b: a * np.exp(-b * t), t_list, y_list, p0=[a_true, 0.3])
+        print(f"  내 코드: a={mine[0]:.8f}, b={mine[1]:.8f}")
+        print(f"  [참조] scipy: a={ref[0]:.8f}, b={ref[1]:.8f}   최대 차이 = {max(abs(mine[0]-ref[0]), abs(mine[1]-ref[1])):.2e}")
+    except ImportError:
+        print("  scipy 가 없어 참조 비교는 생략")
+
+
+# ------------------------------------------------------------------------------
+# 7. 실험 실행, 표 출력, 그림
+# ------------------------------------------------------------------------------
+def run_experiment(noise, sigmas, t_list, a_true, b_true, R, seed):
+    rng = np.random.default_rng(seed)                # 시드를 고정하면 실행할 때마다 같은 결과가 나온다
+    rows = []
+    print(f"\n[{noise} noise]  반복 {R}회, 참값 a={a_true}, b={b_true}")
+    print("  sigma | A: ln y 유효율 | B: 수렴율 |  A의 편향 a / b (표준오차)         |  B의 편향 a / b (표준오차)")
+    for sigma in sigmas:
+        est_log, est_dir = run_mc(t_list, a_true, b_true, sigma, noise, R, rng)
+        la, lb, lsa, lsb = bias_and_se(est_log, a_true, b_true)
+        da, db, dsa, dsb = bias_and_se(est_dir, a_true, b_true)
+        print(f"  {sigma:4.2f}  |     {len(est_log)/R:5.3f}      |  {len(est_dir)/R:5.3f}   |"
+              f" {la:+.4f}±{lsa:.4f} / {lb:+.4f}±{lsb:.4f} | {da:+.4f}±{dsa:.4f} / {db:+.4f}±{dsb:.4f}")
+        rows.append(dict(sigma=sigma, A=(la, lb, lsa, lsb), B=(da, db, dsa, dsb), est_log=est_log, est_dir=est_dir))
+    return rows
+
+def plot_bias(rows_add, rows_mul):
+    fig, axes = plt.subplots(2, 2, figsize=(10, 7))                 # 2x2 칸의 그림판
+    for r, (title, rows) in enumerate([("additive noise", rows_add), ("multiplicative noise", rows_mul)]):
+        sig = [row["sigma"] for row in rows]
+        for c, name in enumerate(["a", "b"]):
+            ax = axes[r, c]
+            biasA = [row["A"][c] for row in rows]            # 방법 A 의 편향
+            seA = [2 * row["A"][2 + c] for row in rows]      # 표준오차의 2배 (오차 막대)
+            biasB = [row["B"][c] for row in rows]
+            seB = [2 * row["B"][2 + c] for row in rows]
+            ax.errorbar(sig, biasA, yerr=seA, fmt="ro-", capsize=3, label="A: fit ln y")
+            ax.errorbar(sig, biasB, yerr=seB, fmt="bs-", capsize=3, label="B: direct (Gauss-Newton)")
+            ax.axhline(0.0, color="k", lw=0.8)               # 편향 0 (불편) 기준선
+            ax.set_title(f"{title}: bias of {name}")
+            ax.set_xlabel("noise level sigma")
+            ax.set_ylabel(f"mean({name}_hat) - {name}_true")
+            ax.grid(alpha=0.3)
+            ax.legend(fontsize=8)
+    plt.tight_layout()
+    plt.savefig("D19b_fig1_bias_vs_sigma.png", dpi=200)
+    plt.show()
+
+def plot_hist(rows_add, sigma_pick, b_true):
+    row = [x for x in rows_add if abs(x["sigma"] - sigma_pick) < 1e-12][0]
+    plt.figure(figsize=(6.5, 4.5))
+    plt.hist(row["est_log"][:, 1], bins=40, alpha=0.6, color="r", label="A: fit ln y")
+    plt.hist(row["est_dir"][:, 1], bins=40, alpha=0.6, color="b", label="B: direct")
+    plt.axvline(b_true, color="k", lw=1.5, label="true b")      # 참값 위치
+    plt.xlabel("estimated b")
+    plt.ylabel("count")
+    plt.title(f"additive noise, sigma = {sigma_pick}")
+    plt.legend()
+    plt.grid(alpha=0.3)
+    plt.tight_layout()
+    plt.savefig("D19b_fig2_hist_b.png", dpi=200)
+    plt.show()
+
+
+def main():
+    t_list = [0.5 * k for k in range(11)]            # 시간 0, 0.5, ..., 5 (11개 점)
+    a_true, b_true = 5.0, 0.5                        # 참값
+    R = 2000                                         # 반복 횟수
+
+    check_implementation(t_list, a_true, b_true)
+
+    rows_add = run_experiment("additive", [0.02, 0.05, 0.1, 0.2, 0.3], t_list, a_true, b_true, R, seed=2026)   # 덧셈 잡음
+    rows_mul = run_experiment("multiplicative", [0.05, 0.1, 0.2, 0.3], t_list, a_true, b_true, R, seed=2027) # 곱셈 잡음
+
+    plot_bias(rows_add, rows_mul)
+    plot_hist(rows_add, 0.2, b_true)
+
+
+if __name__ == "__main__":      # 이 파일을 직접 실행했을 때만 main()을 돌린다
+    main()
