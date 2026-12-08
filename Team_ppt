@@ -223,7 +223,7 @@
 \begin{minipage}[c]{0.45\textwidth}
 \greencard{$g(x)=e^x$ 격자 간격 축소 실험}{
 \begin{itemize}\setlength{\itemsep}{2pt}
-    \item \textbf{Natural ($M_0=M_n=0$):} 실제 끝점 곡률($1, e$)과 달라 끝점 오차가 지배 (실측 기울기 \textbf{1.996})
+    \item \textbf{Natural ($M_0=M_n=0$):} 실제 끝점 곡률($1, e$)과 달라 끝점 오차에 지배 (실측 기울기 \textbf{1.996})
     \item \textbf{Clamped ($S'=f'$):} 양 끝 기울기 조건으로 경계 왜곡 해소 (실측 기울기 \textbf{3.989})
 \end{itemize}
 }
