@@ -1,352 +1,1054 @@
-% ==================================================================================
-% Part IV Challenge: 챌린지 파트 통합본
-% ==================================================================================
-\documentclass{article}
-\usepackage{kotex}
-\usepackage{amsmath}
-\usepackage{booktabs}
-\usepackage{graphicx}
-\usepackage[margin=2.5cm]{geometry}
+\documentclass[10pt,a4paper]{article}
+\usepackage[hangul]{kotex}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx,booktabs,float}
 \graphicspath{{figures/}{./}}
-\setlength{\emergencystretch}{3em} % 줄바꿈 여유 (줄 넘침 완화)
+\usepackage[margin=20mm]{geometry}
+\usepackage{enumitem}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{2pt}
+\setlength{\abovedisplayskip}{4pt}
+\setlength{\belowdisplayskip}{4pt}
+\setlength{\abovedisplayshortskip}{2pt}
+\setlength{\belowdisplayshortskip}{2pt}
+\linespread{0.97}
 
 \begin{document}
+\normalsize
 
-\section{도전 과제 (Part IV)}
+% =========================================================
+% Part I. Methods with Derivations
+% =========================================================
 
-% ==================================================================================
-% D16
-% ==================================================================================
-\subsection{Challenge(D16): Levenberg--Marquardt 알고리즘을 통한 나쁜 초기값 수렴 안정화}
+\section{Methods with Derivations (Part I)}
 
-D13에서 확인했듯 순수 Gauss--Newton 기법은 초기값이 참값에서 멀리 떨어진 $(V_{\max}, K_m) = (100, 1)$에서 출발하면 보폭이 너무 커져 발산한다. 이를 해결하기 위해서 야코비안 정규방정식의 대각 성분에 적응형 감쇠 계수 $\mu > 0$를 더한 Levenberg--Marquardt 알고리즘 $(J^T J + \mu I)\delta = -J^T r$을 구현해 같은 조건에서 수렴 여부를 확인했다. 조건수가 제곱으로 커지는 문제를 피하려고 D8에서 만든 Householder QR 솔버에 확장 행렬 $\begin{bmatrix} J \\ \sqrt{\mu} I \end{bmatrix} \delta \approx \begin{bmatrix} -r \\ 0 \end{bmatrix}$을 넣어 매 반복의 스텝을 구했다.
+\subsection{Polynomial Interpolation (D1)}
+
+서로 다른 노드 $x_0,\ldots,x_n$에 대한 보간 다항식을
+$p_n$, 노드 다항식을
+$\omega_n(x)=\prod_{j=0}^{n}(x-x_j)$라 하자.
+$f\in C^{n+1}[a,b]$이면
+\[
+f(x)-p_n(x)=
+\frac{f^{(n+1)}(\xi)}{(n+1)!}\omega_n(x),
+\quad
+\|f-p_n\|_\infty\le
+\frac{\|f^{(n+1)}\|_\infty}{(n+1)!}
+\max|\omega_n|.
+\]
+
+노드가 아닌 $x$에 대해
+$g(t)=f(t)-p_n(t)-
+\frac{f(x)-p_n(x)}{\omega_n(x)}\omega_n(t)$로 두면
+$g$는 $n+2$개의 근을 가진다.
+Rolle 정리를 $n+1$회 적용하여
+$g^{(n+1)}(\xi)=0$을 얻고,
+$p_n^{(n+1)}=0$,
+$\omega_n^{(n+1)}=(n+1)!$을 대입하면 된다.
+노드에서의 오차는 0이다.
+
+$[-1,1]$에서 Chebyshev 노드
+$x_j=\cos\frac{(2j+1)\pi}{2n+2}$는
+$T_{n+1}$의 영점이므로
+$\omega_n=2^{-n}T_{n+1}$이고
+$\max|\omega_n|=2^{-n}$ ($n\ge1$)이다.
+
+등간격 노드 $x_j=-1+jh$ ($h=2/n$)의 경우
+$x\in[x_i,x_{i+1}]$에서
+$|(x-x_i)(x-x_{i+1})|\le h^2/4$이므로
+\[
+\boxed{
+\max|\omega_n|\le\frac{n!h^{n+1}}{4}
+}
+\]
+를 얻는다.
+
+가중치
+$w_j=[\prod_{k\ne j}(x_j-x_k)]^{-1}$에 대해
+Lagrange 기저는
+$\ell_j(x)=\omega_n(x)w_j/(x-x_j)$이다.
+
+첫째 Barycentric 공식
+\[
+p_n(x)=\omega_n(x)\sum_j\frac{w_jy_j}{x-x_j}
+\]
+과 상수함수 $1$의 보간식
+\[
+1=\omega_n(x)\sum_j\frac{w_j}{x-x_j}
+\]
+을 나누면
+\[
+\boxed{
+p_n(x)=
+\frac{\sum_j w_jy_j/(x-x_j)}
+{\sum_j w_j/(x-x_j)}
+}
+\]
+를 얻는다.
+
+$x=x_j$에서는 $p_n(x_j)=y_j$로 처리한다.
+공통 상수배를 생략한 가중치는
+등간격에서 $w_j=(-1)^j\binom{n}{j}$,
+Chebyshev 노드에서
+$w_j=(-1)^j\sin\frac{(2j+1)\pi}{2n+2}$이다.
+
+Lebesgue 상수
+$\Lambda_n=\max_x\sum_j|\ell_j(x)|$는
+데이터 오차의 증폭 정도를 나타낸다.
+등간격에서는 지수적으로,
+Chebyshev에서는 $O(\log n)$으로 증가하므로
+고차 등간격 보간은 Runge 현상에 취약하다.
+
+
+\subsection{Cubic Splines (D2)}
+
+$x_0<\cdots<x_n$,
+$h_j=x_{j+1}-x_j$, $y_j=f(x_j)$라 하고
+\[
+S_j(x)=a_j+b_j(x-x_j)
++c_j(x-x_j)^2+d_j(x-x_j)^3
+\]
+로 둔다. $M_j=S''(x_j)$라 하면
+\[
+\begin{aligned}
+a_j&=y_j,\quad c_j=M_j/2,\\
+d_j&=\frac{M_{j+1}-M_j}{6h_j},\\
+b_j&=\frac{y_{j+1}-y_j}{h_j}
+-\frac{h_j}{6}(2M_j+M_{j+1}).
+\end{aligned}
+\]
+
+내부 노드에서
+$S'_{j-1}(x_j)=S'_j(x_j)$를 적용하면
+\[
+\boxed{
+\begin{aligned}
+&h_{j-1}M_{j-1}
++2(h_{j-1}+h_j)M_j+h_jM_{j+1}\\
+&=6\left(
+\frac{y_{j+1}-y_j}{h_j}
+-\frac{y_j-y_{j-1}}{h_{j-1}}
+\right)
+\end{aligned}
+}
+\]
+을 얻는다($j=1,\ldots,n-1$).
+
+Natural 경계 조건은 $M_0=M_n=0$이고,
+Clamped 조건
+$S'(x_0)=f'(x_0)$,
+$S'(x_n)=f'(x_n)$에서는
+\[
+\begin{aligned}
+2h_0M_0+h_0M_1
+&=6\left(
+\frac{y_1-y_0}{h_0}-f'(x_0)
+\right),\\
+h_{n-1}M_{n-1}+2h_{n-1}M_n
+&=6\left(
+f'(x_n)-\frac{y_n-y_{n-1}}{h_{n-1}}
+\right).
+\end{aligned}
+\]
+
+$g(x)=e^x$에서
+$g''(0)=1$, $g''(1)=e$이므로
+Natural 조건은 실제 끝점 곡률과 불일치하여
+최대오차가 $O(h^2)$이다.
+
+정확한 끝점 기울기를 쓰는 Clamped와
+처음·마지막 내부 노드에서
+$S'''$ 연속을 부과하는 Not-a-knot은
+매끄러운 함수에서 $O(h^4)$ 정확도를 보인다.
+
+Thomas 알고리즘은
+$a_iu_{i-1}+b_iu_i+c_iu_{i+1}=d_i$에서
+$c'_0=c_0/b_0$, $d'_0=d_0/b_0$로 시작한다.
+
+$i=1,\ldots,n$에서
+\[
+q_i=b_i-a_ic'_{i-1},
+\quad
+d'_i=\frac{d_i-a_id'_{i-1}}{q_i},
+\quad
+c'_i=\frac{c_i}{q_i}\ (i<n)
+\]
+를 계산하고
+$u_n=d'_n$,
+$u_i=d'_i-c'_iu_{i+1}$로 후진 대입한다.
+연산량은 $O(n)$이다.
+
+
+\subsection{Linear Least Squares (D3)}
+
+$m$차 다항식
+$p_m(t)=\sum_{k=0}^{m}c_kt^k$의
+Vandermonde 행렬은 $V_{ik}=t_i^k$이다.
+최소제곱 목적함수를 미분하면
+\[
+\nabla_c\|Vc-y\|_2^2
+=2V^T(Vc-y)=0
+\]
+이므로
+\[
+\boxed{V^TVc=V^Ty}
+\]
+를 얻는다.
+
+Householder 반사에서 $x\ne0$,
+$s=\operatorname{sign}(x_1)$
+($x_1=0$이면 $s=1$),
+$v=x+s\|x\|_2e_1$로 두면
+\[
+H=I-\frac{2vv^T}{v^Tv},
+\qquad Hx=-s\|x\|_2e_1.
+\]
+
+반사를 반복하여 축약 QR 분해
+$V=QR$ ($Q^TQ=I$)을 얻고
+\[
+\boxed{Rc=Q^Ty}
+\]
+를 후진 대입한다.
+
+$V$의 열들이 선형독립이면
+\[
+\operatorname{cond}_2(V^TV)
+=\operatorname{cond}_2(V)^2
+\]
+이므로 정규방정식은 수치적으로 불안정할 수 있다.
+
+$\tau=(t-1900)/110$은 연도를
+$[-1,1]$로 조정하여
+Vandermonde 행렬의 조건수를 개선한다.
+
+LOOCV는 관측값을 하나씩 제외하고
+적합한 모델의 예측값 $\hat y_{(-i)}$로
+\[
+\boxed{
+E_{\mathrm{LOOCV}}
+=\frac1N\sum_{i=1}^{N}
+(y_i-\hat y_{(-i)})^2
+}
+\]
+를 계산하며, 이를 다항식 차수 선택에 이용한다.
+
+
+\subsection{Nonlinear Least Squares (D4)}
+
+잔차
+$r_i(\boldsymbol p)=m(x_i;\boldsymbol p)-y_i$,
+목적함수
+$S(\boldsymbol p)=\frac12\|\boldsymbol r\|_2^2$라 하자.
+
+일차 선형화
+\[
+\boldsymbol r(\boldsymbol p+\boldsymbol\delta)
+\approx\boldsymbol r+J\boldsymbol\delta
+\]
+를 적용하면
+\[
+\boxed{
+J^TJ\boldsymbol\delta=-J^T\boldsymbol r
+}
+\]
+를 얻는다($J_{ij}=\partial r_i/\partial p_j$).
+
+Step Halving은 $\alpha=1$에서 시작하여
+$S(\boldsymbol p+\alpha\boldsymbol\delta)
+<S(\boldsymbol p)$가 성립할 때까지
+$\alpha\leftarrow\alpha/2$로 줄이고
+$\boldsymbol p\leftarrow
+\boldsymbol p+\alpha\boldsymbol\delta$로 갱신한다.
+
+Michaelis--Menten 모델과 Jacobian은
+\[
+m(s)=\frac{V_{\max}s}{K_m+s},
+\quad
+r_i=\frac{V_{\max}s_i}{K_m+s_i}-v_i,
+\]
+\[
+J_{i,:}=
+\left(
+\frac{s_i}{K_m+s_i},
+-\frac{V_{\max}s_i}{(K_m+s_i)^2}
+\right).
+\]
+
+Logistic 모델에서
+$q_i=e^{-\rho(t_i-t_0)}$,
+$D_i=1+q_i$라 하면
+\[
+m(t)=\frac{K}{1+e^{-\rho(t-t_0)}},
+\quad r_i=\frac{K}{D_i}-P_i,
+\]
+\[
+J_{i,:}=
+\left(
+\frac1{D_i},
+\frac{K(t_i-t_0)q_i}{D_i^2},
+-\frac{K\rho q_i}{D_i^2}
+\right).
+\]
+
+Lineweaver--Burk 변환에서
+$v_{\mathrm{obs}}=v+\varepsilon$라 하면
+일차 Taylor 전개로
+\[
+\frac1{v+\varepsilon}
+\approx\frac1v-\frac{\varepsilon}{v^2}
+\]
+를 얻는다.
+
+변환 오차의 제곱은
+$\varepsilon^2/v^4$에 비례하므로
+작은 $v$가 크게 가중되어
+원래 속도에서의 Gauss--Newton 적합과
+결과가 달라질 수 있다.
+
+
+% =========================================================
+% Part II. Implementation and Verification
+% =========================================================
+
+\section{Implementation and Verification (Part II)}
+
+D5--D8의 알고리즘은 Python과 NumPy의 기본 연산으로
+직접 구현하였다.
+SciPy의 보간·스플라인 함수와
+NumPy의 최소제곱 함수 \texttt{lstsq}는
+검증용 기준으로만 사용하였다.
+난수가 필요한 검증에서는 시드를 고정하여
+재현성을 확보하였다.
+
+\subsection{Algorithm Architecture (D5--D8)}
+
+\begin{itemize}[leftmargin=*,noitemsep,topsep=2pt]
+
+\item \textbf{Barycentric Interpolation (D5):}
+등간격 및 Chebyshev 노드 생성기와
+가중치를 직접 구현하였다.
+등간격 가중치는
+$w_j=(-1)^j\binom{n}{j}$,
+Chebyshev 가중치는
+$w_j=(-1)^j\sin\frac{(2j+1)\pi}{2n+2}$이다.
+\texttt{bary\_eval}은 평가점이 노드와 일치하면
+$y_j$를 반환하며, 한 점의 계산량은 $O(n)$이다.
+
+\item \textbf{Cubic Splines (D6):}
+Thomas 알고리즘으로 Natural 및 Clamped
+경계 조건의 이계도함수를 계산하였다.
+삼중대각 배열을 사용하여 저장 공간은 $O(n)$이며,
+\texttt{np.searchsorted}로 구간을 찾고
+Horner 방법으로 스플라인을 평가하였다.
+
+\item \textbf{Linear Least Squares (D7):}
+정규방정식은 부분 피벗팅 가우스 소거법,
+QR 분해는 Householder 반사를 직접 구현하여 풀었다.
+LOOCV는 관측점을 하나씩 제외하고 재적합한 뒤
+평균 제곱 예측오차를 계산한다.
+
+\item \textbf{Gauss--Newton (D8):}
+Michaelis--Menten과 Logistic 모델의
+해석적 Jacobian을 사용하였다.
+자체 Householder QR 솔버로
+$\min_\delta\|r(p)+J(p)\delta\|_2$를 풀고,
+SSE가 감소하지 않을 때 Step Halving을 적용하였다.
+
+\end{itemize}
+
+\subsection{Solver Verification Results}
+
+구현 결과는 정확한 다항식,
+합성 데이터의 참값,
+라이브러리 기준해와 비교하였다.
+D5는 2,001개, D6은 1,000개의 평가점을 사용하였다.
+
+\begin{table}[H]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.08}
+\caption{D5--D8 알고리즘 검증 결과}
+\label{tab:verification}
+
+\begin{tabular}{@{}cp{0.37\linewidth}p{0.31\linewidth}r@{}}
+\toprule
+Task & Test case & Reference & Error \\
+\midrule
+D5 & Weights ($n=10$, Cheb.) & Direct formula
+& $2.60\times10^{-15}$ \\
+ & Polynomial (Cheb./Equi.) & Exact polynomial
+& $2.70/5.30\times10^{-15}$ \\
+ & Runge ($n=20$, Cheb./Equi.) & Exact $f_R$
+& $0.0153/59.82$ \\
+ & Barycentric evaluator & SciPy
+& $6.70\times10^{-16}$ \\
+\midrule
+D6 & Clamped cubic spline & Exact cubic
+& $7.11\times10^{-15}$ \\
+ & Natural/Clamped & SciPy CubicSpline
+& $3.60/3.60\times10^{-15}$ \\
+\midrule
+D7 & Normal equations & NumPy lstsq
+& $2.22\times10^{-16}$ \\
+ & Householder QR & NumPy lstsq
+& $4.44\times10^{-16}$ \\
+ & Degree-5 polynomial & Exact coefficients
+& $4.30\times10^{-15}$ \\
+\midrule
+D8 & Householder QR & NumPy lstsq
+& $2.22\times10^{-16}$ \\
+ & Jacobian (MM/Logistic) & Finite differences
+& $1.49\times10^{-7}/8.53\times10^{-6}$ \\
+ & Noiseless MM & True $(200,0.08)$
+& SSE $=0$ (7 iter.) \\
+ & Noiseless Logistic & True $(480,0.021,1985)$
+& SSE $=2.43\times10^{-26}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+표~\ref{tab:verification}에서
+D5는 10차 다항식을 약 $10^{-15}$의 오차로 재현하였다.
+Runge 함수의 20차 보간 최대오차는
+등간격 59.82, Chebyshev 0.0153이었다.
+
+D6은 정확한 끝점 기울기를 사용한
+Clamped 스플라인으로 삼차 다항식을
+$7.11\times10^{-15}$ 이내로 복원하였다.
+
+D7은 조건이 좋은 문제에서 두 해법 모두
+NumPy 최소제곱 기준해와
+약 $10^{-16}$ 수준에서 일치하였다.
+
+D8은 잡음이 있는 합성 Michaelis--Menten 데이터에서
+초기값 $(100,1)$로 시작했을 때
+Step Halving 적용 시 8회 반복 후
+SSE 183.756으로 수렴하였다.
+반면 적용하지 않으면 30회 반복 후
+SSE가 약 $6.68\times10^{76}$까지 증가하였다.
+
+
+% =========================================================
+% Part III. Analysis
+% =========================================================
+
+\section{Analysis (Part III)}
+
+\subsection{Runge's Phenomenon (D9)}
+
+D5의 Barycentric 보간법으로
+$f_R(x)=1/(1+25x^2)$ ($-1\le x\le1$)를
+10차와 20차에서 등간격 및 Chebyshev 노드로 보간하였다.
+2,001개 평가점에서 최대오차를 구하고,
+$n=4,\ldots,40$에 대해서도 semilog 그래프로 비교하였다.
 
 \begin{table}[htbp]
 \centering
-\caption{Puromycin 데이터셋의 나쁜 초기값 $(V_{\max}, K_m) = (100, 1)$에서 순수 Gauss--Newton, Step Halving, Levenberg--Marquardt 알고리즘의 수렴 결과 비교.}
-\label{tab:d16_lm}
-\resizebox{\textwidth}{!}{%
+\small
+\caption{Runge 함수의 최대 절대오차}
+\label{tab:d9}
+\begin{tabular}{ccc}
+\toprule
+$n$ & Equispaced & Chebyshev \\
+\midrule
+10 & 1.9156 & 0.1092 \\
+20 & 59.8223 & 0.0153 \\
+40 & $1.05\times10^5$ & $2.89\times10^{-4}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+표~\ref{tab:d9}처럼 등간격 노드에서는
+양 끝점 근처 진동이 심해졌지만
+Chebyshev 노드에서는 오차가 감소했다.
+
+D1의 $\omega_n(x)=\prod_j(x-x_j)$에 대해
+Chebyshev 근 노드는
+$\max|\omega_n|=2^{-n}$을 만족한다.
+또한 등간격 노드의 Lebesgue 상수는
+지수적으로, Chebyshev 노드는 $O(\log n)$으로
+증가하므로 고차 등간격 보간의 오차 증폭이 크다.
+
+
+\subsection{Spline Convergence and Runge Comparison (D10)}
+
+$g(x)=e^x$ ($0\le x\le1$)에 대해
+$h=1/4,1/8,\ldots,1/256$에서
+Natural과 Clamped 스플라인의 최대오차를 비교하였다.
+인접 격자의 관측 수렴 차수는
+$p=\log_2[E(h)/E(h/2)]$로 계산하였다.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{D10 수렴 및 Runge 비교 요약}
+\label{tab:d10}
+\begin{tabular}{lccc}
+\toprule
+방식 & 조건 & 최대오차 & 관측 차수 \\
+\midrule
+Natural & $h=1/4\to1/256$
+& $8.22\times10^{-3}\to2.04\times10^{-6}$ & 1.996 \\
+Clamped & $h=1/4\to1/256$
+& $2.64\times10^{-5}\to1.65\times10^{-12}$ & 3.989 \\
+Runge: Chebyshev polynomial & $n=40$
+& $2.89\times10^{-4}$ & -- \\
+Runge: Clamped spline & $n=40$
+& $2.78\times10^{-4}$ & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Natural은 $g''(0)=1$, $g''(1)=e$와 달리
+끝점 곡률을 0으로 고정하므로 약 2차 수렴을 보였고,
+실제 끝점 기울기를 넣은 Clamped는
+약 4차 수렴을 보였다.
+
+Runge 함수에서도 등간격 고차 다항식과 달리
+Clamped 스플라인은 안정적이며
+$n=40$에서 Chebyshev 보간과 오차가 비슷했다.
+다만 $n=50$에서는 Chebyshev 오차가
+$3.97\times10^{-5}$로
+스플라인($1.12\times10^{-4}$)보다 작았다.
+
+
+\subsection{Conditioning of Polynomial Fitting (D11)}
+
+미국 인구 자료 23개(1790--2010년)에 대해
+$m=1,\ldots,12$의 Vandermonde 행렬을 만들고,
+원 연도 $t$와 $\tau=(t-1900)/110$을 비교하였다.
+상대 차이는
+$\|c_{\rm NE}-c_{\rm QR}\|_2/\|c_{\rm QR}\|_2$이다.
+
+\begin{table}[htbp]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\caption{차수별 조건수, NE--QR 계수 상대 차이 및 잔차 노름}
+\label{tab:d11}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{rccccc}
+\toprule
+$m$ & $\operatorname{cond}(V^TV)$ raw &
+scaled & Rel. raw & Rel. scaled &
+Residual NE/QR raw (scaled) \\
+\midrule
+1 & $3.0\times10^9$ & 2.8 & $7.3\times10^{-14}$ &
+$2.2\times10^{-16}$ & 128.25/128.25 (128.25) \\
+2 & $>10^{16}$ & 13 & $1.5\times10^{-10}$ &
+$3.2\times10^{-16}$ & 13.55/13.55 (13.55) \\
+3 & $>10^{16}$ & 57 & $8.2\times10^{-8}$ &
+$1.4\times10^{-15}$ & 11.99/11.99 (11.99) \\
+4 & $>10^{16}$ & 300 & $5.5\times10^{-4}$ &
+$1.4\times10^{-15}$ & 11.53/11.53 (11.53) \\
+5 & $>10^{16}$ & $1.5\times10^3$ & 1.3 &
+$2.3\times10^{-14}$ & 11.54/11.50 (11.50) \\
+6 & $>10^{16}$ & $8.5\times10^3$ & 1.0 &
+$1.4\times10^{-13}$ & 11.52/10.35 (10.35) \\
+7 & $>10^{16}$ & $4.6\times10^4$ & 1.0 &
+$2.1\times10^{-13}$ & 32.29/10.31 (10.31) \\
+8 & $>10^{16}$ & $2.7\times10^5$ & 1.0 &
+$1.4\times10^{-12}$ & 11.51/9.53 (9.54) \\
+9 & $>10^{16}$ & $1.6\times10^6$ & 1.0 &
+$1.5\times10^{-11}$ & 11.52/10.55 (9.24) \\
+10 & $>10^{16}$ & $1.0\times10^7$ & 1.0 &
+$4.4\times10^{-11}$ & 11.53/11.69 (8.73) \\
+11 & $>10^{16}$ & $6.4\times10^7$ & 1.0 &
+$9.3\times10^{-10}$ & 11.03/28.29 (6.16) \\
+12 & $>10^{16}$ & $4.4\times10^8$ & 1.0 &
+$8.1\times10^{-9}$ & 11.34/15.18 (4.98) \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+원 연도에서는 $m=2$부터
+$\operatorname{cond}(V^TV)>10^{16}$이며
+$m=5$에서 NE--QR 계수 상대 차이가 약 1.3에 이른다.
+반면 스케일한 연도는 $m=12$에서도
+조건수가 $4.4\times10^8$이고 두 해법의 잔차가 근접한다.
+따라서 스케일링과 QR 사용이
+고차 피팅의 수치적 불안정을 완화한다.
+
+
+\subsection{Model Order Selection and Extrapolation (D12)}
+
+스케일한 연도와 QR을 이용해
+차수 1--12의 훈련 RMS,
+LOOCV RMS 및 2020/2030 외삽을 비교하였다.
+실제 2020년 인구는 331.449백만 명이며
+학습에서 제외하였다.
+
+\begin{table}[htbp]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\caption{미국 인구 자료 다항식 차수 선택 및 외삽 (백만 명)}
+\label{tab:d12}
+\begin{tabular}{rccccc}
+\toprule
+$m$ & Train RMS & LOOCV RMS &
+2020 예측 & 2020 절대오차 & 2030 예측 \\
+\midrule
+1 & 26.742 & 30.267 & 267.2 & 64.2 & 280.8 \\
+2 & 2.825 & 3.246 & 335.0 & 3.6 & 365.5 \\
+\textbf{3} & \textbf{2.500} & \textbf{2.898} &
+\textbf{339.5} & \textbf{8.1} & \textbf{372.3} \\
+4 & 2.405 & 3.013 & 342.7 & 11.2 & 378.1 \\
+5 & 2.398 & 3.425 & 343.8 & 12.4 & 380.7 \\
+6 & 2.159 & 3.069 & 334.3 & 2.9 & 354.6 \\
+7 & 2.150 & 3.519 & 331.8 & 0.3 & 346.1 \\
+8 & 1.989 & 5.055 & 348.5 & 17.1 & 413.0 \\
+9 & 1.926 & 13.771 & 364.8 & 33.4 & 490.4 \\
+10 & 1.819 & 25.770 & 330.2 & 1.2 & 297.2 \\
+11 & 1.285 & 23.387 & 205.8 & 125.6 & $-511.2$ \\
+12 & 1.038 & 14.006 & 69.7 & 261.7 & $-1532.0$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+훈련 RMS는 차수가 증가할수록 감소하지만
+LOOCV RMS는 $m=3$에서 최소(2.898)였다.
+3차 모델의 2020년 예측은 339.5백만 명
+(오차 8.1), 2030년 예측은 372.3백만 명이다.
+고차 모델은 2030년을 음수로 예측하기도 하므로,
+단일 검증점의 우연한 적중보다
+LOOCV를 이용한 차수 선택이 적절하다.
+다만 LOOCV는 자료 범위 내부의 예측력 평가이며
+장기 외삽을 보장하지 않는다.
+
+
+\subsection{Puromycin: Lineweaver--Burk vs. Gauss--Newton (D13)}
+
+Puromycin 효소 자료($N=12$)에
+$v(s)=V_{\max}s/(K_m+s)$를 적합하였다.
+Lineweaver--Burk는 $1/v$에서 선형 회귀하고,
+Gauss--Newton은 측정 속도 $v$의 SSE를 직접 최소화한다.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Puromycin 원본 속도 기준 비교}
+\label{tab:d13}
+\begin{tabular}{lcccc}
+\toprule
+방법 & $V_{\max}$ & $K_m$ & SSE & 반복 \\
+\midrule
+LB & 195.8027 & 0.048407 & 1920.64 & -- \\
+GN (LB 초기값) & 212.6837 & 0.064121 & 1195.45 & 9 \\
+GN (100,1), halving & 212.6837 & 0.064121 & 1195.45 & 14 \\
+GN (100,1), no halving & -- & -- & $2.35\times10^{14}$ & 15 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+GN은 LB보다 원본 속도 SSE를 약 37.76\% 감소시켰다.
+$1/(v+\varepsilon)\approx1/v-\varepsilon/v^2$이므로
+역수 변환 후 오차 분산은 약 $\sigma^2/v^4$가 되어
+작은 속도 관측치에 더 큰 비중이 주어진다.
+나쁜 초기값 $(100,1)$의 감쇠 없는 GN은
+과도한 단계량 때문에 발산했지만,
+Step Halving을 적용하면 14회에 수렴하였다.
+
+
+\subsection{Logistic Growth and Cross-Check (D14)}
+
+1790--2010년 미국 인구에
+$P(t)=K/(1+e^{-r(t-t_0)})$를 적합하고,
+2020년 실제값 331.449백만 명으로 외삽을 검증하였다.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{로지스틱과 3차 다항식 외삽 비교}
+\label{tab:d14}
+\resizebox{\linewidth}{!}{%
 \begin{tabular}{lccccc}
 \toprule
-\textbf{Method} & \textbf{$V_{\max}$ ($\text{counts/min}^2$)} & \textbf{$K_m$ (ppm)} & \textbf{$\text{SSE}$ (in $v$, $L_2^2$)} & \textbf{Iter} & \textbf{Status} \\
+방법 & $K$ & $r$ & $t_0$ &
+훈련 SSE & 2020 예측 (오차) \\
 \midrule
-Gauss--Newton (No Halving) & -- & -- & $2.35 \times 10^{14}$ & $15$ & Diverged \\
-Gauss--Newton + Step Halving (D13) & $212.6837$ & $0.064121$ & $1195.45$ & $14$ & Converged \\
-Levenberg--Marquardt (D16) & $212.6837$ & $0.064121$ & $1195.45$ & $20$ & Converged \\
+GN Logistic & 483.80 & 0.02083 & 1984.94 &
+520.28 & 326.514 (1.49\%) \\
+부분 선형화+GS & 398.10 & 0.02521 & 1963.95 &
+1310.32 & 320.167 (3.40\%) \\
+3차 다항식 & -- & -- & -- &
+143.75 & 339.521 (2.44\%) \\
 \bottomrule
 \end{tabular}%
 }
 \end{table}
 
-\paragraph{감쇠 계수 $\mu$에 의한 경사하강법--가우스-뉴턴 자동 전환}
-표~\ref{tab:d16_lm}과 부록 D16-1을 보면 Levenberg--Marquardt 기법은 발산하지 않고 전역 최적해 ($V_{\max}=212.6837$, $K_m=0.064121$, $\text{SSE}=1195.45$)로 수렴했다. 부록 D16-1에서 $\mu$가 변하는 과정을 보면 시작점 $(100, 1)$에서는 선형 근사 오차가 커서 스텝을 밟을 때마다 잔차가 늘어나기 때문에, 첫 반복에서 $\mu$를 $10^{-2}$에서 $10^4$ 부근까지 크게 키운다. 이렇게 하면 보폭이 줄어들고 탐색 방향이 경사하강법($-J^T r$) 쪽으로 돌아서 발산을 막는다. 이후 오차가 줄어들기 시작하면 매 반복마다 $\mu$를 $1/3$씩 낮춰 Gauss--Newton 모드로 전환하고, $11$회 반복 부근에서 이미 전역 최솟값에 도달한다. 마지막 $19\sim 20$회 반복에서 $\mu$가 다시 발산하는 이유는 이미 기계 정밀도 한계까지 수렴이 끝나 더 이상 $\text{SSE}$를 줄일 수 없어서이다. (알고리즘이 감지하고 루프를 종료한 결과임 = 정상)
+GN Logistic은 다항식보다 훈련 SSE는 크지만
+2020년 상대오차는 작았다.
+고정된 $K$에 대해
+$z(P)=\ln(K/P-1)=-r(t-t_0)$로
+선형화하고 황금분할 탐색으로 $K$를 찾는
+교차검증에서는 다른 해가 나왔다.
+변환의 민감도
+$|dz/dP|=K/[P(K-P)]$가 $P$에 의존하여
+원본 인구 SSE와 변환 공간의 최소제곱이
+서로 다른 목적함수이기 때문이다.
 
-% ==================================================================================
-% D17
-% ==================================================================================
-\subsection{D17 (Challenge): Ridge Regularisation}
-12차 다항식의 과적합(D12)을 차수를 낮추지 않고 줄이기 위해 스케일한 연도 $\tau$에서 Ridge 문제 $\min_c \|Vc-y\|_2^2+\lambda\|c\|_2^2$를 풀었다.
-$V$ 아래에 $\sqrt{\lambda}I$를, $y$ 아래에 0을 붙인 $A=[V;\sqrt{\lambda}I]$, $b=[y;0]$에 대해 $\|Ac-b\|_2^2=\|Vc-y\|_2^2+\lambda\|c\|_2^2$이므로, 이 확장된 최소제곱 문제를 D7의 Householder QR로 풀었다.
-이는 $(V^TV+\lambda I)c=V^Ty$와 같은 해를 주면서 $V^TV$를 만들지 않아 조건수가 제곱되지 않는다.
-벌점은 문제 식 그대로 절편을 포함한 모든 계수에 주었고, $\lambda\in[10^{-12},10^{2}]$의 로그 격자 71개에서 계수와 LOOCV 오차를 계산하였다.
-구현은 Ridge 정규방정식의 해, hat 행렬을 이용한 LOOCV 공식, [참조] \texttt{numpy.linalg.lstsq}의 결과와 상대 차이 $10^{-12}$ 이하로 일치함을 확인하였다.
+
+% =========================================================
+% Part IV. Challenge
+% =========================================================
+
+\section{Challenge (Part IV)}
+
+\subsection{Levenberg--Marquardt (D16)}
+
+D13에서 초기값 $(V_{\max},K_m)=(100,1)$의
+Gauss--Newton(GN)이 발산한 문제를 개선하기 위해
+적응형 감쇠 계수 $\mu>0$을 사용하였다.
+각 반복에서
+\[
+(J^TJ+\mu I)\delta=-J^Tr,
+\qquad
+\begin{bmatrix}J\\\sqrt{\mu}I\end{bmatrix}\delta
+\approx
+\begin{bmatrix}-r\\0\end{bmatrix}
+\]
+를 D8의 Householder QR 솔버로 풀었다.
+SSE가 감소하지 않으면 $\mu$를 높여 보폭을 줄이고,
+감소하면 $\mu$를 낮췄다.
 
 \begin{table}[htbp]
 \centering
-\caption{Degree-12 OLS and Ridge fits at the two LOOCV minima vs the degree-3 OLS fit from D12. Train/LOOCV are RMS errors; all values in millions. $^*$Global minimum of LOOCV.}
-\label{tab:d17}
-\small\setlength{\tabcolsep}{4pt}
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{lcccccc}
+\small
+\caption{초기값 $(100,1)$에서 Puromycin 모델의 수렴 비교}
+\label{tab:d16_lm}
+\begin{tabular}{lrrrc}
 \toprule
-\textbf{Model} & $\|c\|_2$ & \textbf{Train} & \textbf{LOOCV} & \textbf{2020 Pred.} & \textbf{2020 Err.} & \textbf{2030 Pred.} \\
+방법 & $V_{\max}$ & $K_m$ & SSE & 반복 \\
 \midrule
-OLS, $m=12$ ($\lambda=0$)                  & $1.48\times10^{4}$ & 1.038 & 14.006 & 69.7  & 261.7 & $-1532.0$ \\
-Ridge, $m=12$, $\lambda=1.6\times10^{-8}$$^*$ & $1.31\times10^{4}$ & 1.045 & 2.338  & 93.4  & 238.1 & $-1356.7$ \\
-\textbf{Ridge, $\boldsymbol{m=12}$, $\boldsymbol{\lambda=1.6\times10^{-2}}$} & $\mathbf{1.76\times10^{2}}$ & \textbf{2.308} & \textbf{2.954} & \textbf{330.9} & \textbf{0.6} & \textbf{336.5} \\
-OLS, $m=3$ (D12)                           & $1.82\times10^{2}$ & 2.500 & 2.898  & 339.5 & 8.1   & 372.3 \\
+GN (감쇠 없음) & -- & -- & $2.35\times10^{14}$ & 15 \\
+GN + Step Halving & 212.6837 & 0.064121 & 1195.45 & 14 \\
+Levenberg--Marquardt & 212.6837 & 0.064121 & 1195.45 & 20 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+표~\ref{tab:d16_lm}에서 감쇠 없는 GN은 발산했지만
+LM은 Step Halving과 같은 SSE에 수렴했다.
+처음에는 $\mu$가 $10^{-2}$에서 약 $10^4$까지 커지며
+단계량을 억제했고,
+오차가 줄어든 뒤에는 $\mu$를 낮춰
+GN에 가까운 갱신으로 전환했다.
+최종 반복에서의 $\mu$ 증가는
+추가 SSE 감소가 어려워진 상황과 관련이 있다.
+
+
+\subsection{Ridge Regularisation (D17)}
+
+D12의 12차 다항식 외삽 불안정을 완화하기 위해
+연도를 $\tau=(t-1900)/110$으로 스케일하고
+\[
+\min_c\bigl(\|Vc-y\|_2^2+\lambda\|c\|_2^2\bigr),
+\quad
+A=\begin{bmatrix}V\\\sqrt{\lambda}I\end{bmatrix},
+\quad
+b=\begin{bmatrix}y\\0\end{bmatrix}
+\]
+를 D7의 Householder QR로 풀었다.
+
+절편까지 모두 정규화했으며
+$10^{-12}\le\lambda\le10^2$의
+로그 격자 71개에서 계수 경로와 LOOCV를 계산하였다.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{12차 Ridge 및 기존 다항식 모델 비교}
+\label{tab:d17}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lrrrrr}
+\toprule
+모델 & $\|c\|_2$ & 훈련 RMS & LOOCV RMS &
+2020 예측 & 2030 예측 \\
+\midrule
+12차 OLS ($\lambda=0$) &
+$1.48\times10^4$ & 1.038 & 14.006 & 69.7 & $-1532.0$ \\
+12차 Ridge ($1.6\times10^{-8}$) &
+$1.31\times10^4$ & 1.045 & \textbf{2.338} &
+93.4 & $-1356.7$ \\
+12차 Ridge ($1.6\times10^{-2}$) &
+$1.76\times10^2$ & 2.308 & 2.954 &
+330.9 & 336.5 \\
+3차 OLS (D12) &
+$1.82\times10^2$ & 2.500 & 2.898 &
+339.5 & 372.3 \\
 \bottomrule
 \end{tabular}%
 }
 \end{table}
 
-\paragraph{Coefficient paths.}
-$\lambda\le10^{-9}$에서는 계수가 OLS 값에 머무르며, 고차 계수들이 $\pm8000$ 수준의 큰 양수와 음수로 서로 상쇄된다.
-D12에서 12차 다항식이 외삽에서 폭주한 원인이 이 상쇄이다.
-$10^{-8}\le\lambda\le10^{-5}$에서 큰 계수들이 급격히 0에 가까워지고($\|c\|_2$: $1.36\times10^{4}\to8.87\times10^{2}$), $10^{-3}\le\lambda\le10^{-1}$에서는 3차 다항식과 비슷한 크기로 안정된다.
-$\lambda\ge1$에서는 모든 계수가 0쪽으로 작아져 과소적합이 된다.
-학습 오차는 $\lambda$에 대해 단조 증가한다(1.038 $\to$ 112.1).
+표~\ref{tab:d17}에서 LOOCV의 전역 최솟값은
+$\lambda=1.6\times10^{-8}$이지만,
+이 값은 계수가 매우 크고
+2030년을 음수로 외삽한다.
+반면 $\lambda=1.6\times10^{-2}$는
+LOOCV(2.954)가 3차 다항식(2.898)과 비슷하면서
+계수 크기와 외삽이 안정적이었다.
+따라서 최소 LOOCV 수치만 보지 않고
+계수 경로와 $\lambda$ 변화에 대한 민감도도
+함께 고려하였다.
 
-\paragraph{Choice of $\lambda$.}
-LOOCV 오차는 하나의 U자가 아니라 두 개의 골짜기를 가진다(부록 D17-2).
-전역 최솟값 $\lambda=1.6\times10^{-8}$(LOOCV 2.338)은 D12의 3차 다항식(2.898)보다도 작지만, $\|c\|_2$가 OLS보다 약 12\%만 작아 사실상 OLS 모델이며 2030년 인구를 음수로 예측한다(Table~\ref{tab:d17}).
-또한 격자에서 이웃한 $\lambda=10^{-8}$, $10^{-7}$에서는 LOOCV가 각각 5.20, 14.45로, $\lambda$에 매우 민감한 좁은 골짜기이다.
-따라서 LOOCV가 우연히 작아진 것으로 보고 채택하지 않았다.
-반면 넓은 골짜기의 $\lambda=1.6\times10^{-2}$에서는 $\lambda$가 $10^{-3}$에서 $10^{-1}$로 100배 변해도 LOOCV가 3.65, 3.02, 4.35로 안정적이고, 계수가 충분히 줄어 외삽도 데이터의 추세를 따른다.
-이 $\lambda$에서 LOOCV(2.954)는 3차 다항식(2.898)과 비슷하며, 2020년 오차가 0.6으로 작지만 하나의 검증점이므로 3차보다 낫다는 근거로 보지는 않는다.
 
-\paragraph{Conclusion.}
-Ridge 정규화는 차수를 낮추지 않고도 12차 다항식의 과적합을 해소하여, LOOCV를 14.0에서 3차 다항식 수준인 2.95로 낮춘다.
-이는 $\lambda I$가 $V^TV$의 작은 고윳값 방향의 계수를 누르기 때문이다.
-같은 항은 조건수를 $(\sigma_{\max}^2+\lambda)/(\sigma_{\min}^2+\lambda)$로 줄이므로, 정규화는 과적합 방지와 계산의 안정성을 함께 얻는 방법이다.
-다만 LOOCV 곡선이 여러 골짜기를 가질 수 있으므로, $\lambda$는 LOOCV 최솟값만이 아니라 계수 경로와 결과의 안정성을 함께 보고 골라야 한다.
+\subsection{Smoothing Splines (D18)}
 
-% ==================================================================================
-% D18
-% ==================================================================================
-\subsection{Challenge(D18): Smoothing Spline을 이용한 잡음 데이터의 평활화}
-
-D6에서 구현한 자연 삼차 보간 스플라인은 모든 관측점을 정확히 지나도록
-구성된다. 그러나 관측값에 잡음이 포함되어 있으면 스플라인이 잡음까지
-따라가 실제 함수와 차이가 발생할 수 있다. 이를 개선하기 위해 D18에서는
-데이터 적합도와 곡선의 매끄러움을 함께 고려하는 Smoothing Spline을
-구현하고, 보간 스플라인과의 차이를 비교하였다.
-
-평활 스플라인은 다음 목적함수를 최소화한다.
-
+D6의 보간 스플라인은 잡음도 정확히 지나가므로,
+데이터 적합도와 곡률 벌점을 동시에 최소화하는
+평활 스플라인을 구현하였다.
 \[
-\min_s
-\left\{
-\sum_{i=1}^{N}(y_i-s(x_i))^2
-+
-\lambda\int_{x_1}^{x_N}(s''(x))^2\,dx
+\min_s\left\{
+\sum_{i=1}^N\bigl(y_i-s(x_i)\bigr)^2
++\lambda\int_{x_1}^{x_N}
+\bigl(s''(x)\bigr)^2\,dx
 \right\}.
 \]
 
-여기서 $\lambda$는 평활화 정도를 조절하는 매개변수이다.
-$\lambda=0$이면 모든 관측점을 지나는 보간 스플라인이 되고,
-$\lambda$가 커질수록 곡률에 대한 벌점이 커져 곡선이 매끄러워진다.
-
-구현 과정에서는 자연 삼차 스플라인의 행렬 $Q$, $R$을 구성한 후
-
+자연 삼차 스플라인 행렬 $Q,R$에 대해
 \[
 (R+\lambda Q^TQ)u=Q^Ty,
-\qquad
-z=y-\lambda Qu
+\qquad z=y-\lambda Qu
 \]
+로 절점값을 구하였다.
+Cholesky 분해와 Thomas 알고리즘을 직접 구현하였다.
 
-를 이용하여 평활화된 절점값을 계산하였다.
-연립방정식은 직접 구현한 Cholesky 분해로 풀었으며,
-스플라인의 이계도함수 계산에는 Thomas 알고리즘을 사용하였다.
-
-실험에서는 참함수를
-
-\[
-f(x)=\sin(2\pi x)+0.3\cos(4\pi x)
-\]
-
-로 설정하고, $[0,1]$ 구간의 등간격 관측점 31개에
-표준편차 $0.15$인 정규분포 잡음을 추가하였다.
-난수 시드는 42로 고정하였다.
-평활 매개변수는
-$\lambda\in\{0,10^{-6},10^{-5},10^{-4},10^{-3}\}$로 설정하였다.
+참함수
+$f(x)=\sin(2\pi x)+0.3\cos(4\pi x)$의
+$[0,1]$ 위 31개 점에 표준편차 0.15의
+정규 잡음을 더하고(시드 42),
+2,001개 평가점에서 참함수 RMSE를 측정하였다.
 
 \begin{table}[htbp]
 \centering
-\caption{평활 매개변수 $\lambda$에 따른 SSE 및 참함수 RMSE 비교}
+\small
+\caption{평활 매개변수에 따른 관측 SSE 및 참함수 RMSE}
 \label{tab:d18_result}
-\begin{tabular}{ccc}
+\begin{tabular}{rcc}
 \toprule
-$\lambda$ & SSE & RMSE \\
+$\lambda$ & 관측 SSE & 참함수 RMSE \\
 \midrule
-$0$       & 0.0000 & 0.1123 \\
+$0$ & 0.0000 & 0.1123 \\
 $10^{-6}$ & 0.0328 & 0.0954 \\
 $10^{-5}$ & 0.1756 & 0.0705 \\
-$10^{-4}$ & 0.3086 & 0.0590 \\
+$10^{-4}$ & 0.3086 & \textbf{0.0590} \\
 $10^{-3}$ & 0.6137 & 0.0819 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\paragraph{평활 매개변수 $\lambda$에 따른 오차 변화}
+표~\ref{tab:d18_result}에서
+$\lambda=0$의 학습 SSE는 0이지만
+참함수 RMSE는 0.1123이었다.
+$\lambda=10^{-4}$에서는
+SSE를 일부 허용하면서 RMSE가 0.0590으로 감소했다.
+$\lambda=10^{-3}$에서는 다시 오차가 커져,
+지나친 평활화도 불리함을 확인하였다.
 
-표~\ref{tab:d18_result}에서 $\lambda=0$인 보간 스플라인은
-모든 관측점을 지나기 때문에 학습 SSE가 0이었다.
-하지만 참함수 RMSE는 0.1123으로 나타났다.
-이는 관측값에 포함된 잡음까지 보간하면서
-실제 함수와의 차이가 발생했기 때문이다.
 
-반면 $\lambda=10^{-4}$에서는 학습 SSE가 0.3086으로 증가했지만
-참함수 RMSE는 0.0590으로 감소하였다.
-이는 관측값을 정확히 지나는 조건을 완화하면서
-잡음에 의한 불필요한 진동이 줄어든 결과로 해석할 수 있다.
+\subsection{Fitting $\ln y$ versus $y$ (D19)}
 
-부록 D18-1에서도 보간 스플라인은
-관측값의 변화에 민감하게 반응하는 반면,
-평활 스플라인은 상대적으로 매끄러운 곡선을 보였다.
+지수 감쇠
+$y=ae^{-bt}$ ($a=5$, $b=0.5$,
+$t=0,0.5,\ldots,5$)에 대해
+덧셈 잡음 $y+\sigma z$와
+곱셈 잡음 $ye^{\sigma z}$
+($z\sim N(0,1)$)을 각각 생성하였다.
 
-부록 D18-2에서는 $\lambda$가 커질수록
-곡선이 매끄러워지는 모습을 확인할 수 있다.
-다만 $\lambda=10^{-3}$에서는 RMSE가 0.0819로 다시 증가하였다.
-평활화를 지나치게 적용하면 잡음뿐 아니라
-원래 함수의 변화도 일부 억제하기 때문이다.
-
-따라서 이번 실험에서 비교한 값 중
-$\lambda=10^{-4}$가 가장 작은 RMSE를 보였다.
-이를 통해 잡음이 포함된 데이터에서는
-모든 관측점을 정확하게 보간하기보다
-적절한 평활화를 적용하는 것이 더 유리할 수 있음을 확인하였다.
-
-% ==================================================================================
-% D19
-% ==================================================================================
-\subsection{Challenge(D19): $\ln y$ 직선 피팅과 $y$ 직접 피팅의 편향 비교}
-
-D4에서 보았듯 데이터를 변환해서 피팅하면 최소화하는 오차의 의미가 바뀌어 원래 문제와 다른 문제를 풀게 된다. 이것이 추정값의 편향으로 나타나는지 확인하기 위해 지수 감쇠 모델 $y = a e^{-bt}$에 잡음을 넣고 몬테카를로 실험을 수행했다. 참값은 $a=5$, $b=0.5$, 시간은 $t=0, 0.5, \dots, 5$의 11점이고, 잡음은 두 가지를 모두 시험했다. 덧셈 잡음은 $y + \sigma z$, 곱셈 잡음은 $y\,e^{\sigma z}$이며 $z \sim N(0,1)$이다. 추정량 A는 $\ln y = \ln a - bt$를 D8의 Householder QR로 직선 피팅한 뒤 $a = e^{c_0}$, $b = -c_1$로 되돌린 값이고, 추정량 B는 원래 $y$의 잔차 제곱합을 D8의 Gauss--Newton으로 직접 최소화한 값이다. 각 $\sigma$마다 $R=2000$회 반복했고 난수 시드는 고정했다(덧셈 2026, 곱셈 2027). 편향은 (추정값의 평균) $-$ (참값)으로 정의하고, 우연한 차이와 구분하기 위해 표준오차(표준편차$/\sqrt{\text{개수}}$)를 함께 적었다. $y \le 0$이 되어 $\ln y$를 취할 수 없는 반복은 추정량 A에서만 제외했고, Gauss--Newton이 수렴하지 않은 반복은 제외하도록 했으나 이번 실험에서는 모든 반복이 수렴했다.
+추정량 A는 $\ln y=\ln a-bt$를 QR로 적합하고,
+B는 원래 $y$를 GN으로 직접 적합하였다.
+각 조건에서 2,000회 반복해
+추정값 평균과 참값의 차이(편향)를 비교하였다.
 
 \begin{table}[htbp]
 \centering
-\caption{지수 감쇠 모델 $y=ae^{-bt}$ ($a=5$, $b=0.5$)에서 추정량 A($\ln y$ 직선 피팅)와 B($y$ 직접 Gauss--Newton 피팅)의 편향(평균 $-$ 참값 $\pm$ 표준오차, $R=2000$). ``유효율''은 $\ln y$를 쓸 수 있었던 반복의 비율이다.}
+\scriptsize
+\caption{Monte Carlo 편향 비교: A(로그 피팅), B(직접 피팅).
+괄호는 표준오차}
 \label{tab:d19_bias}
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{llccccc}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{llcccc}
 \toprule
- &  &  & \multicolumn{2}{c}{\textbf{A: fit $\ln y$}} & \multicolumn{2}{c}{\textbf{B: direct (Gauss--Newton)}} \\
-\cmidrule(lr){4-5}\cmidrule(lr){6-7}
-\textbf{Noise} & $\boldsymbol{\sigma}$ & \textbf{유효율} & \textbf{bias of $a$} & \textbf{bias of $b$} & \textbf{bias of $a$} & \textbf{bias of $b$} \\
+잡음 & $\sigma$ & A: $a$ 편향 & A: $b$ 편향 &
+B: $a$ 편향 & B: $b$ 편향 \\
 \midrule
-Additive & $0.02$ & $1.000$ & $-0.0004 \pm 0.0009$ & $-0.0000 \pm 0.0001$ & $-0.0005 \pm 0.0004$ & $-0.0001 \pm 0.0001$ \\
- & $0.05$ & $1.000$ & $+0.0095 \pm 0.0024$ & $+0.0014 \pm 0.0003$ & $+0.0005 \pm 0.0009$ & $+0.0002 \pm 0.0002$ \\
- & $0.10$ & $1.000$ & $+0.0465 \pm 0.0055$ & $+0.0066 \pm 0.0007$ & $+0.0030 \pm 0.0018$ & $+0.0004 \pm 0.0003$ \\
- & $0.20$ & $0.977$ & $+0.1627 \pm 0.0137$ & $+0.0233 \pm 0.0017$ & $+0.0004 \pm 0.0036$ & $+0.0007 \pm 0.0006$ \\
- & $0.30$ & $0.868$ & $+0.1974 \pm 0.0193$ & $+0.0312 \pm 0.0024$ & $+0.0117 \pm 0.0054$ & $+0.0017 \pm 0.0009$ \\
+덧셈 & 0.05 &
+$0.0095\,(0.0024)$ & $0.0014\,(0.0003)$ &
+$0.0005\,(0.0009)$ & $0.0002\,(0.0002)$ \\
+덧셈 & 0.10 &
+$0.0465\,(0.0055)$ & $0.0066\,(0.0007)$ &
+$0.0030\,(0.0018)$ & $0.0004\,(0.0003)$ \\
+덧셈 & 0.20 &
+$0.1627\,(0.0137)$ & $0.0233\,(0.0017)$ &
+$0.0004\,(0.0036)$ & $0.0007\,(0.0006)$ \\
+덧셈 & 0.30 &
+$0.1974\,(0.0193)$ & $0.0312\,(0.0024)$ &
+$0.0117\,(0.0054)$ & $0.0017\,(0.0009)$ \\
 \midrule
-Multiplicative & $0.05$ & $1.000$ & $+0.0059 \pm 0.0032$ & $+0.0001 \pm 0.0002$ & $+0.0108 \pm 0.0041$ & $+0.0002 \pm 0.0004$ \\
- & $0.10$ & $1.000$ & $+0.0059 \pm 0.0064$ & $-0.0003 \pm 0.0004$ & $+0.0289 \pm 0.0081$ & $+0.0005 \pm 0.0009$ \\
- & $0.20$ & $1.000$ & $+0.0489 \pm 0.0130$ & $+0.0006 \pm 0.0009$ & $+0.1606 \pm 0.0176$ & $+0.0077 \pm 0.0019$ \\
- & $0.30$ & $1.000$ & $+0.0712 \pm 0.0198$ & $-0.0004 \pm 0.0013$ & $+0.3115 \pm 0.0279$ & $+0.0141 \pm 0.0031$ \\
+곱셈 & 0.10 &
+$0.0059\,(0.0064)$ & $-0.0003\,(0.0004)$ &
+$0.0289\,(0.0081)$ & $0.0005\,(0.0009)$ \\
+곱셈 & 0.20 &
+$0.0489\,(0.0130)$ & $0.0006\,(0.0009)$ &
+$0.1606\,(0.0176)$ & $0.0077\,(0.0019)$ \\
+곱셈 & 0.30 &
+$0.0712\,(0.0198)$ & $-0.0004\,(0.0013)$ &
+$0.3115\,(0.0279)$ & $0.0141\,(0.0031)$ \\
 \bottomrule
 \end{tabular}%
 }
 \end{table}
 
-\paragraph{덧셈 잡음: $\ln y$ 직선 피팅은 $a$와 $b$를 과대추정한다}
-표~\ref{tab:d19_bias}와 부록 D19-1(윗줄)을 보면 덧셈 잡음에서는 추정량 A가 $a$와 $b$를 모두 과대추정하고, $\sigma$가 커질수록 편향이 커진다. $\sigma=0.2$에서 $b$의 편향은 $+0.0233$(참값의 약 $4.7\%$), $a$는 $+0.163$(약 $3.3\%$)이다. 반면 추정량 B는 모든 $\sigma$에서 편향이 표준오차의 약 2배 이내로 $0$에 가깝다. 이유는 D4의 1차 전개와 같은 방식으로 설명된다. 덧셈 잡음 $\epsilon$이 $\ln y$에서는 약 $\epsilon/y$의 오차가 되므로, 직선 피팅은 $y$가 작은 점(시간이 큰 쪽)에 가중치 $1/y^2$을 주어 가장 잡음이 상대적으로 큰 점에 끌려간다. 또 로그가 위로 볼록하기 때문에 $E[\ln(y+\epsilon)] \approx \ln y - \sigma^2/(2y^2)$로 평균이 한쪽으로 치우친다. 이 2차 전개를 직선 피팅에 통과시킨 예측은 $\sigma=0.05$에서 $a$ $+0.0064$, $b$ $+0.0012$로 측정값($+0.0095 \pm 0.0024$, $+0.0014 \pm 0.0003$)과 잘 맞지만, $\sigma$가 커지면 어긋난다($\sigma=0.3$에서 $a$의 예측 $+0.237$, 측정 $+0.197$). 어긋남이 고차항 때문인지 $y\le 0$ 반복 제외 때문인지는 분리하지 않았다. 또한 추정량 A는 표준오차도 B보다 크다($\sigma=0.2$에서 $a$는 $0.0137$ 대 $0.0036$, $b$는 $0.0017$ 대 $0.0006$). 부록 D19-2에서도 A의 $b$ 추정값이 넓고 오른쪽으로 치우친 것이 보인다.
+덧셈 잡음에서 로그 변환 오차는 약
+$\varepsilon/y$가 되며,
+$\mathbb E[\ln(y+\varepsilon)]
+\approx\ln y-\sigma^2/(2y^2)$이므로
+A의 편향이 증가한다.
 
-\paragraph{곱셈 잡음: 결과가 반대로 뒤집힌다}
-곱셈 잡음에서는 $\ln y = \ln a - bt + \eta$ ($\eta = \sigma z$)가 정확히 직선에 정규 잡음이 더해진 형태가 되어 추정량 A의 $b$는 치우치지 않는다(모든 $\sigma$에서 $|\text{편향}| \le 0.0006$이고 표준오차 이내). $a$만 $a = e^{c_0}$의 Jensen 효과로 약간 과대추정된다($\sigma=0.2$에서 $+0.049$). 오히려 추정량 B가 더 치우친다($\sigma=0.2$에서 $a$ $+0.161$, $b$ $+0.0077$이고 $\sigma=0.3$에서 $a$ $+0.312$, $b$ $+0.0141$). 곱셈 잡음에서 $E[y] = a e^{\sigma^2/2} e^{-bt}$이므로 직접 피팅이 $a' = a e^{\sigma^2/2}$를 추정한다는 대표본 예측은 $\sigma=0.2$에서 $a$의 편향 $+0.101$이고, 측정값($+0.161 \pm 0.018$)이 이보다 크며 $b$의 편향도 $0$이 아니다. 점이 11개뿐인 유한표본 효과로 보이지만 확인하지는 않았다.
+곱셈 잡음에서는 로그를 취하면
+가법 정규 잡음이 되어 A의 $b$ 편향이 작고,
+오히려 B의 편향이 커졌다.
 
-\paragraph{해석과 한계}
-두 잡음 모델의 결과가 정반대라는 것은, 어느 추정량이 올바른지는 잡음이 모델의 어디에 들어가는지에 달려 있다는 뜻이다. 측정값 $y$ 자체에 오차가 더해지는 경우에는 $y$를 직접 피팅하는 것이, 오차가 곱해지는 경우에는 $\ln y$ 직선 피팅이 낫다. 이는 D4에서 보인 ``변환된 양을 피팅하는 것은 데이터를 피팅하는 것과 다른 문제이다''라는 결론의 통계적 버전이다. 해석할 때는 다음 한계를 고려해야 한다. (i) 결과는 참값, 시간 격자(11점), $\sigma$ 범위, 정규분포 잡음이라는 한 가지 설정에 대한 것이다. (ii) 덧셈 잡음에서 $\ln y$를 쓸 수 없는 반복은 추정량 A에서 제외했고 그 비율이 $\sigma=0.2$에서 $2.3\%$, $\sigma=0.3$에서 $13.2\%$이므로 이 구간의 A 결과에는 선택 효과가 섞여 있다. 같은 유효 반복만으로 B를 다시 계산해도(별도 시드, $\sigma=0.3$에서 $a$ $-0.0016 \pm 0.0058$, $b$ $-0.0010 \pm 0.0010$) B는 치우치지 않았으므로, B가 좋아 보이는 것이 제외 때문은 아니다.
+덧셈 잡음 중 $y\le0$인 반복은
+A에서 제외했으며,
+$\sigma=0.30$의 유효율은 86.8\%여서
+선택 편향의 가능성이 있다.
+따라서 피팅 방법은 잡음이 데이터에 더해지는지,
+곱해지는지를 고려해 선택해야 한다.
 
 
 
-% ==================================================================================
-% Appendix: 부럭
-% ==================================================================================
+% =========================================================
+% Appendix: Figures
+% =========================================================
 \clearpage
-\appendix
-\section*{부록: 그래프}
-\addcontentsline{toc}{section}{부록: 그래프}
+\section*{Appendix: Figures}
+\addcontentsline{toc}{section}{Appendix: Figures}
+\setcounter{figure}{0}
 
-% D9
-\begin{figure}[htbp]
+% D9: Runge's phenomenon
+\begin{figure}[p]
 \centering
 \includegraphics[width=0.90\textwidth]{figD9_runge.png}
-\caption{Runge 함수의 근사 결과}
-\label{fig:appendix_d9_1}
+\caption{D9: Runge 현상에 대한 보간 다항식 비교}
+\label{fig:app-d9-runge}
 \end{figure}
-
-\begin{figure}[htbp]
+\clearpage
+\begin{figure}[p]
 \centering
 \includegraphics[width=0.90\textwidth]{figD9_runge_error.png}
-\caption{Runge 함수 근사의 오차}
-\label{fig:appendix_d9_2}
+\caption{D9: Runge 현상의 보간 오차}
+\label{fig:app-d9-runge-error}
 \end{figure}
+\clearpage
 
-% D10
-\begin{figure}[htbp]
+% D10: Spline
+\begin{figure}[p]
 \centering
 \includegraphics[width=0.90\textwidth]{figD10-1_spline.png}
-\caption{스플라인 보간 결과 (D10-1)}
-\label{fig:appendix_d10_1}
+\caption{D10-1: 스플라인 보간 결과}
+\label{fig:app-d10-1}
 \end{figure}
-
-\begin{figure}[htbp]
+\clearpage
+\begin{figure}[p]
 \centering
 \includegraphics[width=0.90\textwidth]{figD10-2_spline.png}
-\caption{스플라인 보간 결과 (D10-2)}
-\label{fig:appendix_d10_2}
+\caption{D10-2: 스플라인 수렴성 분석}
+\label{fig:app-d10-2}
 \end{figure}
+\clearpage
 
-% D11
-\begin{figure}[htbp]
+% D11: Conditioning
+\begin{figure}[p]
 \centering
 \includegraphics[width=0.90\textwidth]{tabD11_conditionin.png}
-\caption{조건수 분석 결과 (D11)}
-\label{fig:appendix_d11}
+\caption{D11: 다항식 피팅의 조건수 분석}
+\label{fig:app-d11}
 \end{figure}
+\clearpage
 
-% D12
-\begin{figure}[htbp]
+% D12: LOOCV
+\begin{figure}[p]
 \centering
 \includegraphics[width=0.90\textwidth]{figD12_loocv.png}
-\caption{다항식 차수에 따른 LOOCV 오차 (D12)}
-\label{fig:appendix_d12}
+\caption{D12: 모델 차수 선택을 위한 LOOCV 결과}
+\label{fig:app-d12}
 \end{figure}
+\clearpage
 
-% D13
-\begin{figure}[htbp]
+% D13: Puromycin
+\begin{figure}[p]
 \centering
 \includegraphics[width=0.90\textwidth]{figD13_puromycin.png}
-\caption{Puromycin 데이터의 비선형 최소제곱 피팅 (D13)}
-\label{fig:appendix_d13}
+\caption{D13: Puromycin 효소 반응 데이터 피팅 결과}
+\label{fig:app-d13}
 \end{figure}
+\clearpage
 
-% D14
-\begin{figure}[htbp]
+% D14: Logistic growth
+\begin{figure}[p]
 \centering
 \includegraphics[width=0.90\textwidth]{figD14_logistic.png}
-\caption{로지스틱 모델 피팅 결과 (D14)}
-\label{fig:appendix_d14}
+\caption{D14: Logistic 성장 모델 피팅 결과}
+\label{fig:app-d14}
 \end{figure}
+\clearpage
 
-% D16
-\begin{figure}[htbp]
+% D16: Levenberg--Marquardt
+\begin{figure}[p]
 \centering
 \includegraphics[width=0.90\textwidth]{figD16_lm.png}
-\caption{Levenberg--Marquardt 수렴 및 감쇠 계수 변화 (D16)}
-\label{fig:appendix_d16}
+\caption{D16: Levenberg--Marquardt 수렴 및 감쇠 계수 변화}
+\label{fig:app-d16}
 \end{figure}
+\clearpage
 
-% D17
-\begin{figure}[htbp]
+% D17: Ridge regularisation
+\begin{figure}[p]
 \centering
 \includegraphics[width=0.90\textwidth]{d17_coef_path.png}
-\caption{Ridge 정규화에 따른 계수 경로 (D17)}
-\label{fig:appendix_d17_1}
+\caption{D17-1: Ridge 정규화 계수 경로}
+\label{fig:app-d17-coef}
 \end{figure}
-
-\begin{figure}[htbp]
+\clearpage
+\begin{figure}[p]
 \centering
 \includegraphics[width=0.90\textwidth]{d17_loocv.png}
-\caption{$\lambda$에 따른 학습 오차 및 LOOCV 오차 (D17)}
-\label{fig:appendix_d17_2}
+\caption{D17-2: 정규화 매개변수에 따른 학습 및 LOOCV 오차}
+\label{fig:app-d17-loocv}
 \end{figure}
+\clearpage
 
-% D18
-\begin{figure}[htbp]
+% D18: Smoothing spline
+\begin{figure}[p]
 \centering
 \includegraphics[width=0.90\textwidth]{figD18_comparison.png}
-\caption{보간 스플라인과 평활 스플라인 비교 (D18)}
-\label{fig:appendix_d18}
+\caption{D18: 보간 스플라인과 평활 스플라인 비교}
+\label{fig:app-d18}
 \end{figure}
+\clearpage
 
-% D19
-\begin{figure}[htbp]
+% D19: Logarithmic fitting (filenames contain spaces and parentheses)
+\begin{figure}[p]
 \centering
 \includegraphics[width=0.90\textwidth]{\detokenize{figD19_bias.jpg}}
-\caption{$\ln y$ 직선 피팅 결과 (D19-1)}
-\label{fig:appendix_d19_1}
+\caption{D19-1: 잡음 크기에 따른 로그 피팅 추정값의 편향}
+\label{fig:app-d19-1}
 \end{figure}
-
-\begin{figure}[htbp]
+\clearpage
+\begin{figure}[p]
 \centering
 \includegraphics[width=0.90\textwidth]{\detokenize{figD19_hist.jpg}}
-\caption{$\ln y$ 직선 피팅 결과 (D19-2)}
-\label{fig:appendix_d19_2}
+\caption{D19-2: 로그 피팅과 직접 피팅의 추정값 분포 비교}
+\label{fig:app-d19-2}
 \end{figure}
-
 \clearpage
 
 \end{document}
