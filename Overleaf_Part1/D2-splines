@@ -68,7 +68,7 @@ h_{j-1} M_{j-1} + 2(h_{j-1} + h_j) M_j + h_j M_{j+1} = 6 \left( \frac{y_{j+1} - 
     x_n = d'_n, \qquad x_i = d'_i - c'_i x_{i+1} \quad (i = n-1, n-2, \dots, 0)
     \end{equation}
 \end{enumerate}
-각 행마다 고정된 횟수의 스칼라 연산만 수행하므로 총 연산량은 약 $8n$ flops 로 $\mathcal{O}(n)$ 의 시간 및 공간 복잡도를 갖는다.
+각 행마다 고정된 횟수의 스칼라 연산만 수행하므로 총 연산량은 약 $8n$ flops 로 $\mathcal{O}(n)$ 를 갖는다.
 
 \section{Part II. Implementation and Verification}
 
