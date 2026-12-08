@@ -44,7 +44,7 @@
 }
 
 
-\setbeamertemplate{title age}{
+\setbeamertemplate{title page}{
   \vspace*{2.2em}
   \noindent{\footnotesize\color{forest}\textbf{\insertsubtitle}}\\[0.5em]
   {\fontsize{22}{26}\selectfont\bfseries\color{black!90}\inserttitle}\\[0.4em]
