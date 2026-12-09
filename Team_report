@@ -1089,14 +1089,14 @@ $\sigma=0.30$의 유효율은 86.8\%여서
 % D19: Logarithmic fitting (filenames contain spaces and parentheses)
 \begin{figure}[p]
 \centering
-\includegraphics[width=0.90\textwidth]{\detokenize{figD19_bias.jpg}}
+\includegraphics[width=0.90\textwidth]{\detokenize{figD19_bias.png}}
 \caption{D19-1: 잡음 크기에 따른 로그 피팅 추정값의 편향}
 \label{fig:app-d19-1}
 \end{figure}
 \clearpage
 \begin{figure}[p]
 \centering
-\includegraphics[width=0.90\textwidth]{\detokenize{figD19_hist.jpg}}
+\includegraphics[width=0.90\textwidth]{\detokenize{figD19_hist.png}}
 \caption{D19-2: 로그 피팅과 직접 피팅의 추정값 분포 비교}
 \label{fig:app-d19-2}
 \end{figure}
