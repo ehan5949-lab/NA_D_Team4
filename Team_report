@@ -539,45 +539,57 @@ Runge 함수에서는 고차 등간격 보간보다 Chebyshev 노드가 적합�
 
 \subsection{Spline Convergence and Runge Comparison (D10)}
 
-$g(x)=e^x$ ($0\le x\le1$)에 대해
-$h=1/4,1/8,\ldots,1/256$에서
-Natural과 Clamped 스플라인의 최대오차를 비교하였다.
-인접 격자의 관측 수렴 차수는
-$p=\log_2[E(h)/E(h/2)]$로 계산하였다.
+$g(x)=e^x$ ($0\le x\le1$)에 대해 Natural 및 Clamped cubic spline을 구현하고,
+$h=1/4,1/8,\ldots,1/256$에서 최대 절대오차를 비교하였다.
+평가 격자 $X_{\mathrm{fine}}$에서
+\[
+E(h)=\max_{x\in X_{\mathrm{fine}}}|g(x)-S_h(x)|,
+\qquad p(h)=\log_2\frac{E(h)}{E(h/2)}
+\]
+로 오차와 관측 수렴 차수를 정의하였다.
+
+매끄러운 함수에서 정확한 끝점 기울기를 사용하는 Clamped spline은
+$E(h)=O(h^4)$의 정확도를 보인다. 반면 Natural spline은
+$S''(0)=S''(1)=0$을 부과하므로 실제 끝점 곡률과
+불일치하면 최대오차가 $O(h^2)$의 거동을 나타낼 수 있다.
+실제로 $g''(0)=1$, $g''(1)=e$이므로 Natural 경계조건은 정확하지 않다.
 
 \begin{table}[htbp]
-\centering
-\small
-\caption{D10 수렴 및 Runge 비교 요약}
+\centering\small
+\caption{D10 스플라인 수렴 차수와 Runge 함수 비교}
 \label{tab:d10}
+\resizebox{\linewidth}{!}{%
 \begin{tabular}{lccc}
 \toprule
 방식 & 조건 & 최대오차 & 관측 차수 \\
 \midrule
-Natural & $h=1/4\to1/256$
-& $8.22\times10^{-3}\to2.04\times10^{-6}$ & 1.996 \\
-Clamped & $h=1/4\to1/256$
-& $2.64\times10^{-5}\to1.65\times10^{-12}$ & 3.989 \\
-Runge: Chebyshev polynomial & $n=40$
-& $2.89\times10^{-4}$ & -- \\
-Runge: Clamped spline & $n=40$
-& $2.78\times10^{-4}$ & -- \\
+Natural spline & $h=1/4\to1/256$ & $8.22\times10^{-3}\to2.04\times10^{-6}$ & 1.996 \\
+Clamped spline & $h=1/4\to1/256$ & $2.64\times10^{-5}\to1.65\times10^{-12}$ & 3.989 \\
+Runge: Chebyshev polynomial & $n=40$ & $2.89\times10^{-4}$ & -- \\
+Runge: Clamped spline & $n=40$ & $2.78\times10^{-4}$ & -- \\
 \bottomrule
-\end{tabular}
+\end{tabular}%
+}
 \end{table}
 
-Natural은 $g''(0)=1$, $g''(1)=e$와 달리
-끝점 곡률을 0으로 고정하므로 약 2차 수렴을 보였고,
-실제 끝점 기울기를 넣은 Clamped는
-약 4차 수렴을 보였다.
+\paragraph{Convergence order comparison.}
+Natural spline의 관측 차수는 1.996으로 이론적 차수 2에,
+Clamped spline의 관측 차수는 3.989로 이론적 차수 4에 근접하였다.
+$E(h)\approx Ch^p$이면 $E(h)/E(h/2)\approx2^p$이므로
+격자 간격을 절반으로 줄일 때 Natural은 오차가 약 $1/4$로,
+Clamped는 약 $1/16$로 감소할 것으로 예상된다.
+실험 결과는 이러한 예측과 일치한다.
+스플라인 보간 결과와 수렴성 분석은
+그림~\ref{fig:app-d10-1}, \ref{fig:app-d10-2}에 제시하였다.
 
-Runge 함수에서도 등간격 고차 다항식과 달리
-Clamped 스플라인은 안정적이며
-$n=40$에서 Chebyshev 보간과 오차가 비슷했다.
-다만 $n=50$에서는 Chebyshev 오차가
-$3.97\times10^{-5}$로
-스플라인($1.12\times10^{-4}$)보다 작았다.
-
+\paragraph{Comparison with polynomial interpolation.}
+Runge 함수 $f_R(x)=1/(1+25x^2)$에서 $n=40$일 때
+Chebyshev 다항식 오차는 $2.89\times10^{-4}$,
+Clamped spline 오차는 $2.78\times10^{-4}$로 비슷하였다.
+$n=50$에서는 각각 $3.97\times10^{-5}$와 $1.12\times10^{-4}$였다.
+즉 매끄러운 함수를 자유롭게 샘플링할 수 있는 경우 Chebyshev 보간이
+빠르게 수렴할 수 있는 반면, 등간격 고차 다항식은 Runge 현상에 취약하다.
+노드가 고정된 상황에서는 국소적인 cubic spline이 안정적인 대안이다.
 
 \subsection{Conditioning of Polynomial Fitting (D11)}
 
@@ -687,17 +699,23 @@ LOOCV를 이용한 차수 선택이 적절하다.
 
 \subsection{Puromycin: Lineweaver--Burk vs. Gauss--Newton (D13)}
 
-Puromycin 효소 자료($N=12$)에
+Puromycin 효소 반응 자료($N=12$)에 Michaelis--Menten 모델
 $v(s)=V_{\max}s/(K_m+s)$를 적합하였다.
-Lineweaver--Burk(LB)는 $1/v$를 $1/s$에 대해
-선형 회귀하고, Gauss--Newton(GN)은
-원래 속도 $v$의 $\mathrm{SSE}=\sum_i(v(s_i)-v_i)^2$를
-직접 최소화한다. 최종 피팅 곡선의 비교는
-그림~\ref{fig:app-d13}에 제시하였다.
+Lineweaver--Burk(LB)는
+\[
+\frac1v=\frac{K_m}{V_{\max}}\frac1s+\frac1{V_{\max}}
+\]
+의 선형 관계를 이용해 역수 변환한 자료를 회귀한다.
+Gauss--Newton(GN)은 원래 반응 속도에 대한
+\[
+\mathrm{SSE}(\boldsymbol p)=\sum_{i=1}^N
+\left[\frac{V_{\max}s_i}{K_m+s_i}-v_i\right]^2,
+\quad \boldsymbol p=(V_{\max},K_m)^T
+\]
+를 직접 최소화한다. 최종 피팅 곡선은 그림~\ref{fig:app-d13}에 제시하였다.
 
 \begin{table}[htbp]
-\centering
-\small
+\centering\small
 \caption{Puromycin 원본 속도 기준 피팅 및 수렴 비교}
 \label{tab:d13}
 \resizebox{\linewidth}{!}{%
@@ -714,36 +732,42 @@ GN (100,1), no halving & -- & -- & $2.35\times10^{14}$ & 15 \\
 }
 \end{table}
 
-\paragraph{원래 척도에서의 적합도 차이.}
-GN의 SSE는 LB의 1920.64에서 1195.45로 감소해
-약 37.76\% 작았다. 역수 변환 시
-$1/(v+\varepsilon)\approx1/v-\varepsilon/v^2$이므로
-같은 크기의 속도 측정 오차라도 작은 $v$에서
-더 크게 반영된다. 따라서 LB는 변환 후 척도의 오차를,
-GN은 원래 속도 척도의 오차를 최소화하며
-두 결과가 일치할 필요는 없다.
+\paragraph{Comparison of fitting accuracy.}
+LB의 SSE는 1920.64, GN의 SSE는 1195.45로,
+원래 속도 기준 SSE가 약 37.76\% 감소하였다.
+측정 오차 $\varepsilon$에 대해
+$1/(v+\varepsilon)\approx1/v-\varepsilon/v^2$이므로,
+역수 변환 후 오차 분산은 대략 $\sigma^2/v^4$에 비례한다.
+따라서 작은 속도의 오차가 과도하게 증폭되어 변환 공간의 최적해와
+원래 속도 기준의 최적해가 달라질 수 있다.
 
-\paragraph{반복별 SSE와 Step Halving의 역할.}
-각 반복의 목적함수를
-$\mathrm{SSE}_k=\sum_i[v(s_i;\boldsymbol p_k)-v_i]^2$로
-기록하면, 초기값과 보폭 제어에 따른 수렴을 비교할 수 있다.
-LB 추정치를 초기값으로 둔 GN은 9회 반복 후,
-$(100,1)$에서 Step Halving을 적용한 GN은
-14회 반복 후 모두 SSE 1195.45에 수렴하였다.
-반면 같은 초기값에서 보폭 제어를 하지 않으면
-15회 후 SSE가 $2.35\times10^{14}$까지 증가하여 발산하였다.
-이는 초기 추정값에서 선형 근사가 부정확할 경우
-GN 단계가 목적함수를 증가시킬 수 있음을 보여준다.
-Step Halving은 SSE가 감소할 때까지 단계 크기를
-$1,1/2,1/4,\ldots$로 줄여 과도한 갱신을 억제한다.
-동일한 12개 관측값과 초기값 $(100,1)$로 새로 계산한
-반복별 SSE를 그림~\ref{fig:app-d13-sse}에 제시하였다.
-Step Halving을 사용하면 SSE가 1195.45까지 감소하지만,
-감쇠 없는 재실험은 같은 반복 범위에서 충분히 감소하지 않았다.
-감쇠 없는 재실험의 마지막 SSE는 기존 표의
-$2.35\times10^{14}$와 일치하지 않는다.
-계산 세부 조건에 따른 차이가 있으므로,
-이 그림은 독립 재실험 결과로 구분하였다.
+\paragraph{Convergence and Step Halving.}
+반복별 SSE는
+\[
+\mathrm{SSE}_k=\sum_i[v(s_i;\boldsymbol p_k)-v_i]^2
+\]
+로 계산한다. 각 반복에서 GN 방향 $\boldsymbol\delta_k$를 구해
+$\boldsymbol p_{k+1}=\boldsymbol p_k+\alpha_k\boldsymbol\delta_k$로 갱신한다.
+Step Halving은 SSE가 감소할 때까지 $\alpha_k=1,1/2,1/4,\ldots$로 줄인다.
+
+기존 실험에서 LB 초기값의 GN은 9회 반복 후 SSE 1195.45에 수렴했고,
+초기값 $(100,1)$에서 Step Halving을 적용한 GN은 14회 후 같은 SSE에 수렴했다.
+반면 동일한 초기값에서 감쇠가 없는 GN은 15회 후
+SSE $2.35\times10^{14}$에 도달해 발산하였다.
+이는 최적해에서 먼 초기값에서 선형 근사에 의한 GN 갱신이
+목적함수를 증가시킬 수 있음을 보여준다.
+
+\paragraph{SSE history and reproducibility.}
+그림~\ref{fig:app-d13-sse}는 동일한 12개 관측값과
+초기값 $(100,1)$을 사용한 \textbf{독립 재실험}의 반복별 SSE를 나타낸다.
+Step Halving 적용 시 SSE는 약 1195.45로 감소하였으나,
+감쇠 없는 재실험은 안정적으로 수렴하지 않았다.
+독립 재실험에서 감쇠 없는 경우의 마지막 SSE는 약
+$2.68\times10^5$로 기존 결과표의 $2.35\times10^{14}$와 다르다.
+두 실행의 계산 세부 조건이나 종료 기준이 동일하게 확인되지 않았으므로
+이 그림은 기존 표와 동일 실행의 결과로 해석하지 않는다.
+최종 제출 시에는 원본 코드에서 반복별 SSE를 추출하여
+그림과 표를 같은 실행 기준으로 일치시키는 것이 바람직하다.
 
 \subsection{Logistic Growth and Cross-Check (D14)}
 
