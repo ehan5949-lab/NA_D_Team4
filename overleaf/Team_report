@@ -474,7 +474,7 @@ SSE가 약 $6.68\times10^{76}$까지 증가하였다.
 
 \section{Analysis (Part III)}
 
-\subsection{Runge's Phenomenon (D9)}
+\subsection{Runge's Phenomenon (D9) \textnormal{\footnotesize - 그림~\protect\ref{fig:app-d9-runge}, \protect\ref{fig:app-d9-runge-error} (\protect\pageref{fig:app-d9-runge}--\protect\pageref{fig:app-d9-runge-error}p)}}
 
 D5에서 구현한 Barycentric 보간법을 이용하여
 Runge 함수 $f_R(x)=1/(1+25x^2)$ ($-1\le x\le1$)를
@@ -519,7 +519,6 @@ $n=20$에서 0.0153, $n=40$에서 $2.89\times10^{-4}$로
 감소하였다. semilog 오차 곡선에서 대체로 직선에 가까운
 하강 경향이 나타난다면 이는 $E_n\approx Cq^n$ ($0<q<1$)
 형태의 기하급수적 수렴과 일치한다.
-그래프의 세부 형태는 부록 그림과 함께 확인한다.
 
 \paragraph{노드 다항식과 Lebesgue 상수에 의한 해석.}
 D1의 보간 오차식은
@@ -537,7 +536,7 @@ Chebyshev 노드에서는 $O(\log n)$으로 증가한다.
 이러한 노드 배치의 차이는 관찰된 안정성 차이를 설명하며,
 Runge 함수에서는 고차 등간격 보간보다 Chebyshev 노드가 적합하다.
 
-\subsection{Spline Convergence and Runge Comparison (D10)}
+\subsection{Spline Convergence and Runge Comparison (D10) \textnormal{\footnotesize - 그림~\protect\ref{fig:app-d10-1}, \protect\ref{fig:app-d10-2} (\protect\pageref{fig:app-d10-1}--\protect\pageref{fig:app-d10-2}p)}}
 
 $g(x)=e^x$ ($0\le x\le1$)에 대해 Natural 및 Clamped cubic spline을 구현하고,
 $h=1/4,1/8,\ldots,1/256$에서 최대 절대오차를 비교하였다.
@@ -592,7 +591,7 @@ $n=50$에서는 각각 $3.97\times10^{-5}$와 $1.12\times10^{-4}$였다.
 빠르게 수렴할 수 있는 반면, 등간격 고차 다항식은 Runge 현상에 취약하다.
 노드가 고정된 상황에서는 국소적인 cubic spline이 안정적인 대안이다.
 
-\subsection{Conditioning of Polynomial Fitting (D11)}
+\subsection{Conditioning of Polynomial Fitting (D11) \textnormal{\footnotesize - 그림~\protect\ref{fig:app-d11} (\protect\pageref{fig:app-d11}p)}}
 
 미국 인구 자료 23개(1790--2010년)에 대해
 $m=1,\ldots,12$의 Vandermonde 행렬을 만들고,
@@ -651,7 +650,7 @@ $m=5$에서 NE--QR 계수 상대 차이가 약 1.3에 이른다.
 고차 피팅의 수치적 불안정을 완화한다.
 
 
-\subsection{Model Order Selection and Extrapolation (D12)}
+\subsection{Model Order Selection and Extrapolation (D12) \textnormal{\footnotesize - 그림~\protect\ref{fig:app-d12} (\protect\pageref{fig:app-d12}p)}}
 
 스케일한 연도와 QR을 이용해
 차수 1--12의 훈련 RMS,
@@ -698,7 +697,7 @@ LOOCV를 이용한 차수 선택이 적절하다.
 장기 외삽을 보장하지 않는다.
 
 
-\subsection{Puromycin: Lineweaver--Burk vs. Gauss--Newton (D13)}
+\subsection{Puromycin: Lineweaver--Burk vs. Gauss--Newton (D13) \textnormal{\footnotesize - 그림~\protect\ref{fig:app-d13} (\protect\pageref{fig:app-d13}p)}}
 
 Puromycin 처리 효소 데이터($N=12$)에
 Michaelis--Menten 모델
@@ -796,7 +795,7 @@ Step Halving은 갱신 방향 $\boldsymbol\delta$에 대해
 별도로 기록하지 않았으므로 특정 반복에서
 $K_m<0$이 되었다고 단정하지 않는다.
 
-\subsection{Logistic Growth and Cross-Check (D14)}
+\subsection{Logistic Growth and Cross-Check (D14) \textnormal{\footnotesize - 그림~\protect\ref{fig:app-d14} (\protect\pageref{fig:app-d14}p)}}
 
 1790--2010년 미국 인구에
 $P(t)=K/(1+e^{-r(t-t_0)})$를 적합하고,
@@ -865,7 +864,7 @@ Vandermonde 행렬의 조건수를 근본적으로 줄이겠다.
 
 \section{Challenge (Part IV)}
 
-\subsection{Levenberg--Marquardt (D16)}
+\subsection{Levenberg--Marquardt (D16) \textnormal{\footnotesize - 그림~\protect\ref{fig:app-d16} (\protect\pageref{fig:app-d16}p)}}
 
 D13에서 초기값 $(V_{\max},K_m)=(100,1)$의
 Gauss--Newton(GN)이 발산한 문제를 개선하기 위해
@@ -908,7 +907,7 @@ GN에 가까운 갱신으로 전환했다.
 추가 SSE 감소가 어려워진 상황과 관련이 있다.
 
 
-\subsection{Ridge Regularisation (D17)}
+\subsection{Ridge Regularisation (D17) \textnormal{\footnotesize - 그림~\protect\ref{fig:app-d17-coef}, \protect\ref{fig:app-d17-loocv} (\protect\pageref{fig:app-d17-coef}--\protect\pageref{fig:app-d17-loocv}p)}}
 
 D12의 12차 다항식 외삽 불안정을 완화하기 위해
 연도를 $\tau=(t-1900)/110$으로 스케일하고
@@ -958,7 +957,7 @@ $1.82\times10^2$ & 2.500 & 2.898 &
 이때 LOOCV(2.954)는 3차 다항식(2.898)보다 약간 크다.
 
 
-\subsection{Smoothing Splines (D18)}
+\subsection{Smoothing Splines (D18) \textnormal{\footnotesize - 그림~\protect\ref{fig:app-d18} (\protect\pageref{fig:app-d18}p)}}
 
 D6의 보간 스플라인은 잡음도 정확히 지나가므로,
 데이터 적합도와 곡률 벌점을 동시에 최소화하는
@@ -1012,7 +1011,7 @@ $\lambda=10^{-3}$에서는 다시 오차가 커져,
 지나친 평활화도 불리함을 확인하였다.
 
 
-\subsection{Fitting $\ln y$ versus $y$ (D19)}
+\subsection{Fitting $\ln y$ versus $y$ (D19) \textnormal{\footnotesize - 그림~\protect\ref{fig:app-d19-1}, \protect\ref{fig:app-d19-2} (\protect\pageref{fig:app-d19-1}--\protect\pageref{fig:app-d19-2}p)}}
 
 지수 감쇠
 $y=ae^{-bt}$ ($a=5$, $b=0.5$,
@@ -1303,10 +1302,10 @@ $\checkmark$ & Presentation
 \toprule
 \textbf{팀원} & \textbf{담당 항목} & \textbf{주요 기여 내용} \\
 \midrule
-\textbf{한은이 (팀장)} & D2, D6, D13, D14, D15, D16 & 스플라인·비선형 피팅·LM(D16) 구현, 고찰(D15), GitHub/README·ppt 제작 \\
-\textbf{김예지} & D3, D7, D9, D15, D18 & 정규방정식·QR 솔버 구현, Runge·평활 스플라인(D18) 실험 및 본문 중심 작성 \\
-\textbf{박용규} & D4, D8, D10, D15, D19 & Gauss--Newton 구현, 스플라인 수렴·$\ln y$ 편향(D19) 분석, Part IV·검증 \\
-\textbf{장서인} & D1, D5, D11, D12, D15, D17 & Barycentric 보간 구현, 조건수·LOOCV·Ridge(D17) 분석, 서론·전체 교정 \\
+\textbf{한은이 (팀장)} & D2, D6, D13, D14, D15, D16 & 스플라인·비선형 피팅·LM(D16) 구현, 고찰(D15), GitHub/보고서 축/README·ppt 제작 \\
+\textbf{김예지} & D3, D7, D9, D15, D18 & 정규방정식·QR 솔버 구현, Runge·평활 스플라인(D18) 실험 및 보고서 중심 작성 \\
+\textbf{박용규} & D4, D8, D10, D15, D19 & Gauss--Newton 구현, 스플라인 수렴·$\ln y$ 편향(D19) 분석, 보고서 Part IV·검증 \\
+\textbf{장서인} & D1, D5, D11, D12, D15, D17 & Barycentric 보간 구현, 조건수·LOOCV·Ridge(D17) 분석, 보고서·발표 자료 검증 교정 \\
 \bottomrule
 \end{tabular}%
 }
