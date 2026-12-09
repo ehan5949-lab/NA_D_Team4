@@ -6,6 +6,7 @@
 \usepackage[margin=20mm]{geometry}
 \usepackage{enumitem}
 \usepackage{url}
+\usepackage{tikz}
 
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{2pt}
@@ -16,6 +17,50 @@
 \linespread{0.97}
 
 \begin{document}
+\begin{titlepage}
+\centering
+\vspace*{1.5cm}
+
+{\large \textsc{Numerical Analysis (MTH3019-2) --- Fall 2026 Final Project}}
+
+\vspace{1.2cm}
+\rule{\linewidth}{1.2pt}\\[0.5cm]
+{\Huge\bfseries Set D: Interpolation and Data Fitting}\\[0.35cm]
+{\Large\bfseries 보간법과 최소제곱 데이터 피팅의 정확도 및 수치적 안정성 분석}
+\rule{\linewidth}{1.2pt}
+
+\vspace{1.5cm}
+{\large \textbf{Team 4 Final Project 팀 보고서}}
+
+\vspace{2.5cm}
+\begin{tabular}{rl}
+\toprule
+\textbf{과목명} & 수치해석 (MTH3019-2) \\[0.4em]
+\textbf{프로젝트 주제} & Set D — Interpolation and Data Fitting \\[0.4em]
+\textbf{팀장} & 한은이 (242487) \\[0.4em]
+\textbf{조원} & 김예지(241128), 박용규(224195), 장서인 (241577) \\[0.4em]
+\textbf{코드 저장소} & \url{https://github.com/ehan5949-lab/NA_D_Team4} \\[0.4em]
+\textbf{제출일} & 2026년 12월 9일 \\
+\bottomrule
+\end{tabular}
+
+\vspace{1.5cm}
+\begin{tikzpicture}
+    \node[opacity=0.30] {\includegraphics[width=0.45\textwidth]{cnu_logo.png}};
+\end{tikzpicture}
+
+\vfill
+\end{titlepage}
+
+% --- 목차 ---
+\clearpage
+\thispagestyle{empty} % 목차 페이지 하단 번호 숨김
+\renewcommand{\contentsname}{목차} % 'Contents' 대신 '목차'로 표시
+\tableofcontents
+\clearpage
+\setcounter{page}{1} % 본문(1 Problem and Model)부터 1페이지로 시작
+% --- 목차 페이지 끝 ---
+
 \normalsize
 
 \section{Problem and Model}
@@ -1242,6 +1287,7 @@ Gauss--Newton의 초기값·Step Halving에 따른 SSE 수렴 이력}
 % =========================================================
 \clearpage
 \section*{Required Checklist}
+\addcontentsline{toc}{section}{Required Checklist \& Contribution Statement}
 
 \begin{center}
 \small
