@@ -1296,17 +1296,23 @@ $\checkmark$ & Presentation
 
 \begin{center}
 \small
-\renewcommand{\arraystretch}{1.15}
-\begin{tabular}{@{}l c p{0.62\linewidth}@{}}
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.2}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}l c l@{}}
 \toprule
-\textbf{팀원} & \textbf{담당 항목} & \textbf{주요 구현 및 문서화 기여 내용} \\
+\textbf{팀원} & \textbf{담당 항목} & \textbf{주요 기여 내용} \\
 \midrule
-\textbf{한은이 (팀장)} & D2, D6, D13, D14, D16 & Thomas 알고리즘 및 큐빅 스플라인 구현, Puromycin·로지스틱 비선형 피팅, Levenberg--Marquardt(D16) 수렴 개선, GitHub 저장소 구축·코드 재현성 표준화(README) 및 발표 자료 제작 \\
-\textbf{김예지} & D3, D7, D9, D18 & 정규방정식 및 Householder QR 솔버 구현, Runge 함수 보간과 노드 배치 비교, 평활 스플라인(D18) 실험 및 보고서 본문 핵심 분석 정리 \\
-\textbf{박용규} & D4, D8, D10, D19 & 해석적 Jacobian 및 Gauss--Newton(Step Halving) 구현, 스플라인 경계조건별 수렴 차수 검증, $\ln y$ 대 $y$ 편향(D19) 분석, 보고서 챌린지(Part IV) 작성 및 수치 교차 검증 \\
-\textbf{장서인} & D1, D5, D11, D12, D17 & Barycentric 보간 및 Chebyshev 노드 구현, Vandermonde 조건수·변수 스케일링($\tau$)·LOOCV·Ridge(D17) 분석, 보고서 서론 작성·전체 교정 및 향후 개선안 도출 \\
-\textbf{팀원 전원 공동} & D15 & 보간과 피팅의 선택 기준 도출, 데이터셋별 최종 채택 모델 선정 및 실험 한계점 종합 고찰 \\
+\textbf{한은이 (팀장)} & D2, D6, D13, D14, D15, D16 & 스플라인·비선형 피팅·LM(D16) 구현, 고찰(D15), GitHub/README·ppt 제작 \\
+\textbf{김예지} & D3, D7, D9, D15, D18 & 정규방정식·QR 솔버 구현, Runge·평활 스플라인(D18) 실험 및 본문 중심 작성 \\
+\textbf{박용규} & D4, D8, D10, D15, D19 & Gauss--Newton 구현, 스플라인 수렴·$\ln y$ 편향(D19) 분석, Part IV·검증 \\
+\textbf{장서인} & D1, D5, D11, D12, D15, D17 & Barycentric 보간 구현, 조건수·LOOCV·Ridge(D17) 분석, 서론·전체 교정 \\
 \bottomrule
-\end{tabular}
+\end{tabular}%
+}
 \end{center}
+
+\vspace{0.8em}
+\paragraph{AI 활용 내역.}
+구현 및 문서화 과정에서 Barycentric 가중치·Householder 반사 등의 개념 복습, 수치 실험 중 발생한 인덱스 및 수렴 판정 오류 디버깅, \texttt{matplotlib} 그래프 축 스타일과 \LaTeX\ 문법 교정에 AI 도구를 참고하였다. 모든 솔버 코드와 실험 수치는 팀원이 직접 작성하고 기준해와 대조하여 검증하였다.
 \end{document}
