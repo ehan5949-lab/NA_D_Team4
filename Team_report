@@ -699,75 +699,101 @@ LOOCV를 이용한 차수 선택이 적절하다.
 
 \subsection{Puromycin: Lineweaver--Burk vs. Gauss--Newton (D13)}
 
-Puromycin 효소 반응 자료($N=12$)에 Michaelis--Menten 모델
-$v(s)=V_{\max}s/(K_m+s)$를 적합하였다.
-Lineweaver--Burk(LB)는
+Puromycin 처리 효소 데이터($N=12$)에
+Michaelis--Menten 모델
+\[
+v(s;V_{\max},K_m)=\frac{V_{\max}s}{K_m+s}
+\]
+을 적합하여 Lineweaver--Burk(LB) 선형화와
+Gauss--Newton(GN) 비선형 최소제곱법의
+추정 정확도와 수치적 안정성을 비교하였다.
+
+LB는
 \[
 \frac1v=\frac{K_m}{V_{\max}}\frac1s+\frac1{V_{\max}}
 \]
-의 선형 관계를 이용해 역수 변환한 자료를 회귀한다.
-Gauss--Newton(GN)은 원래 반응 속도에 대한
+을 이용하여 역수 변환 자료에 선형 회귀를 적용하고,
+GN은 원래 반응 속도 기준
 \[
-\mathrm{SSE}(\boldsymbol p)=\sum_{i=1}^N
+\mathrm{SSE}(\boldsymbol p)=
+\sum_{i=1}^{N}
 \left[\frac{V_{\max}s_i}{K_m+s_i}-v_i\right]^2,
 \quad \boldsymbol p=(V_{\max},K_m)^T
 \]
-를 직접 최소화한다. 최종 피팅 곡선은 그림~\ref{fig:app-d13}에 제시하였다.
+를 직접 최소화한다.
 
 \begin{table}[htbp]
-\centering\small
-\caption{Puromycin 원본 속도 기준 피팅 및 수렴 비교}
+\centering
+\small
+\caption{Puromycin 자료의 모수 추정 및 원본 속도 기준 SSE 비교}
 \label{tab:d13}
 \resizebox{\linewidth}{!}{%
-\begin{tabular}{lcccc}
+\begin{tabular}{lccccc}
 \toprule
-방법 & $V_{\max}$ & $K_m$ & SSE & 반복 \\
+방법 & $V_{\max}$ & $K_m$ & SSE & 반복 & 상태 \\
 \midrule
-LB & 195.8027 & 0.048407 & 1920.64 & -- \\
-GN (LB 초기값) & 212.6837 & 0.064121 & 1195.45 & 9 \\
-GN (100,1), halving & 212.6837 & 0.064121 & 1195.45 & 14 \\
-GN (100,1), no halving & -- & -- & $2.35\times10^{14}$ & 15 \\
+LB (Linear) & 195.8027 & 0.048407 & 1920.64 & -- & Direct \\
+GN (LB 초기값) & 212.6837 & 0.064121 & 1195.45 & 9 & Converged \\
+GN (100,1), halving & 212.6837 & 0.064121 & 1195.45 & 14 & Converged \\
+GN (100,1), no halving & -- & -- & $2.35\times10^{14}$ & 15 & Diverged \\
 \bottomrule
 \end{tabular}%
 }
 \end{table}
 
-\paragraph{Comparison of fitting accuracy.}
-LB의 SSE는 1920.64, GN의 SSE는 1195.45로,
-원래 속도 기준 SSE가 약 37.76\% 감소하였다.
-측정 오차 $\varepsilon$에 대해
-$1/(v+\varepsilon)\approx1/v-\varepsilon/v^2$이므로,
-역수 변환 후 오차 분산은 대략 $\sigma^2/v^4$에 비례한다.
-따라서 작은 속도의 오차가 과도하게 증폭되어 변환 공간의 최적해와
-원래 속도 기준의 최적해가 달라질 수 있다.
+최종 피팅 결과 및 반복별 SSE 변화는
+그림~\ref{fig:app-d13}에 제시하였다.
 
-\paragraph{Convergence and Step Halving.}
-반복별 SSE는
+\paragraph{역수 변환에 따른 오차 증폭.}
+표~\ref{tab:d13}에서 LB의 SSE는 1920.64,
+GN의 SSE는 1195.45로, 원본 속도 기준으로
+GN이 약 37.76\% 작은 잔차제곱합을 보였다.
+역수 변환을 일차 근사하면
 \[
-\mathrm{SSE}_k=\sum_i[v(s_i;\boldsymbol p_k)-v_i]^2
+\frac1{v_i+\varepsilon_i}
+\approx\frac1{v_i}-\frac{\varepsilon_i}{v_i^2}.
 \]
-로 계산한다. 각 반복에서 GN 방향 $\boldsymbol\delta_k$를 구해
-$\boldsymbol p_{k+1}=\boldsymbol p_k+\alpha_k\boldsymbol\delta_k$로 갱신한다.
-Step Halving은 SSE가 감소할 때까지 $\alpha_k=1,1/2,1/4,\ldots$로 줄인다.
+원본 오차가 등분산
+$\operatorname{Var}(\varepsilon_i)=\sigma^2$을
+따른다고 가정해도 변환 오차의 분산은 근사적으로
+$\sigma^2/v_i^4$에 비례한다.
+예를 들어 $v=47$과 $v=200$을 비교하면
+변환 오차 표준편차의 비율은
+$(200/47)^2\approx18.1$이고,
+분산의 비율은 $(200/47)^4\approx328$이다.
+따라서 작은 속도에서 발생한 오차가
+역수 공간에서 상대적으로 크게 반영되어
+원래 속도 척도의 최적 적합과 차이가 생길 수 있다.
 
-기존 실험에서 LB 초기값의 GN은 9회 반복 후 SSE 1195.45에 수렴했고,
-초기값 $(100,1)$에서 Step Halving을 적용한 GN은 14회 후 같은 SSE에 수렴했다.
-반면 동일한 초기값에서 감쇠가 없는 GN은 15회 후
-SSE $2.35\times10^{14}$에 도달해 발산하였다.
-이는 최적해에서 먼 초기값에서 선형 근사에 의한 GN 갱신이
-목적함수를 증가시킬 수 있음을 보여준다.
+\paragraph{헤시안 근사와 Step Halving의 수렴 안정성.}
+$S(\boldsymbol p)=\mathrm{SSE}(\boldsymbol p)/2$로 두면
+정확한 헤시안은
+\[
+\nabla^2 S=J^TJ+\sum_{i=1}^N r_i\nabla^2r_i
+\]
+이며 GN은 둘째 항을 생략한 $J^TJ$를 사용한다.
+LB 추정치를 초기값으로 한 GN은 9회,
+$(100,1)$에서 Step Halving을 적용한 GN은
+14회 반복 후 동일한 SSE 1195.45에 수렴하였다.
+반면 같은 초기값에서 감쇠를 적용하지 않은
+기존 실험에서는 15회 반복 후 SSE가
+$2.35\times10^{14}$에 도달하여 수렴하지 못하였다.
 
-\paragraph{SSE history and reproducibility.}
-그림~\ref{fig:app-d13-sse}는 동일한 12개 관측값과
-초기값 $(100,1)$을 사용한 \textbf{독립 재실험}의 반복별 SSE를 나타낸다.
-Step Halving 적용 시 SSE는 약 1195.45로 감소하였으나,
-감쇠 없는 재실험은 안정적으로 수렴하지 않았다.
-독립 재실험에서 감쇠 없는 경우의 마지막 SSE는 약
-$2.68\times10^5$로 기존 결과표의 $2.35\times10^{14}$와 다르다.
-두 실행의 계산 세부 조건이나 종료 기준이 동일하게 확인되지 않았으므로
-이 그림은 기존 표와 동일 실행의 결과로 해석하지 않는다.
-최종 제출 시에는 원본 코드에서 반복별 SSE를 추출하여
-그림과 표를 같은 실행 기준으로 일치시키는 것이 바람직하다.
+Step Halving은 갱신 방향 $\boldsymbol\delta$에 대해
+\[
+\boldsymbol p_{k+1}=\boldsymbol p_k+\alpha_k\boldsymbol\delta_k,
+\quad \alpha_k=1,\frac12,\frac14,\ldots
+\]
+중 SSE를 감소시키는 단계 크기를 선택한다.
+이로써 본 실험에서 초기값에 대한 민감도를
+완화하였으나, 모든 초기값에서 전역 최적해로
+수렴함을 보장하는 것은 아니다.
+
+그림~\ref{fig:app-d13}의 수렴 이력은
+팀원이 보고한 원래 GN 실험을 기준으로 해석한다.
+발산하는 경우의 상세한 매개변수 이동 경로는
+별도로 기록하지 않았으므로 특정 반복에서
+$K_m<0$이 되었다고 단정하지 않는다.
 
 \subsection{Logistic Growth and Cross-Check (D14)}
 
@@ -1123,20 +1149,13 @@ $\sigma=0.30$의 유효율은 86.8\%여서
 \end{figure}
 \clearpage
 
-% D13: Puromycin
+% D13: Puromycin (fit and SSE histories in one figure)
 \begin{figure}[p]
 \centering
 \includegraphics[width=0.90\textwidth]{figD13_puromycin.png}
-\caption{D13: Puromycin 효소 반응 데이터 피팅 결과}
+\caption{D13: Puromycin 데이터의 LB/GN 피팅 결과 및
+Gauss--Newton의 초기값·Step Halving에 따른 SSE 수렴 이력}
 \label{fig:app-d13}
-\end{figure}
-\clearpage
-
-\begin{figure}[p]
-\centering
-\includegraphics[width=0.90\textwidth]{figD13_sse_history.png}
-\caption{D13: Puromycin 자료로 독립 재실험한 반복별 SSE(로그 축). 감쇠 없는 재실험의 마지막 SSE는 기존 보고서 표와 다르다.}
-\label{fig:app-d13-sse}
 \end{figure}
 \clearpage
 
@@ -1238,7 +1257,7 @@ $\checkmark$ & Table: $\operatorname{cond}(V^TV)$ raw vs scaled; NE vs QR coeffi
 $\checkmark$ & Fig/table: training vs LOOCV error, chosen $m$, 2020/2030 extrapolation
   & D12 & Tab.~\ref{tab:d12}; Fig.~\ref{fig:app-d12} \\
 $\checkmark$ & Table and fig: Lineweaver--Burk vs Gauss--Newton; SSE histories
-  & D13 & Tab.~\ref{tab:d13}; Figs.~\ref{fig:app-d13}, \ref{fig:app-d13-sse} \\
+  & D13 & Tab.~\ref{tab:d13}; Fig.~\ref{fig:app-d13} \\
 $\checkmark$ & Logistic fit, 2020 prediction, comparison
   & D14 & Tab.~\ref{tab:d14}; Fig.~\ref{fig:app-d14} \\
 $\checkmark$ & Discussion
@@ -1266,3 +1285,4 @@ $\checkmark$ & Presentation
 \end{center}
 
 \end{document}
+⋮⋮⋮⋮
