@@ -579,8 +579,9 @@ $E(h)\approx Ch^p$이면 $E(h)/E(h/2)\approx2^p$이므로
 격자 간격을 절반으로 줄일 때 Natural은 오차가 약 $1/4$로,
 Clamped는 약 $1/16$로 감소할 것으로 예상된다.
 실험 결과는 이러한 예측과 일치한다.
-스플라인 보간 결과와 수렴성 분석은
-그림~\ref{fig:app-d10-1}, \ref{fig:app-d10-2}에 제시하였다.
+스플라인의 수렴 차수는 그림~\ref{fig:app-d10-1}에,
+Runge 함수의 보간 방법별 오차 비교는
+그림~\ref{fig:app-d10-2}에 제시하였다.
 
 \paragraph{Comparison with polynomial interpolation.}
 Runge 함수 $f_R(x)=1/(1+25x^2)$에서 $n=40$일 때
@@ -1107,6 +1108,7 @@ $\sigma=0.30$의 유효율은 86.8\%여서
 \label{fig:app-d9-runge}
 \end{figure}
 \clearpage
+
 \begin{figure}[p]
 \centering
 \includegraphics[width=0.90\textwidth]{figD9_runge_error.png}
@@ -1119,14 +1121,17 @@ $\sigma=0.30$의 유효율은 86.8\%여서
 \begin{figure}[p]
 \centering
 \includegraphics[width=0.90\textwidth]{figD10-1_spline.png}
-\caption{D10-1: 스플라인 보간 결과}
+\caption{D10-1: Natural 및 Clamped cubic spline의 수렴 차수 비교
+(이론적 차수 2와 4)}
 \label{fig:app-d10-1}
 \end{figure}
 \clearpage
+
 \begin{figure}[p]
 \centering
 \includegraphics[width=0.90\textwidth]{figD10-2_spline.png}
-\caption{D10-2: 스플라인 수렴성 분석}
+\caption{D10-2: Runge 함수의 등간격 다항식, Chebyshev 보간 및
+Clamped cubic spline의 최대오차 비교}
 \label{fig:app-d10-2}
 \end{figure}
 \clearpage
@@ -1185,6 +1190,7 @@ Gauss--Newton의 초기값·Step Halving에 따른 SSE 수렴 이력}
 \label{fig:app-d17-coef}
 \end{figure}
 \clearpage
+
 \begin{figure}[p]
 \centering
 \includegraphics[width=0.90\textwidth]{d17_loocv.png}
@@ -1202,7 +1208,7 @@ Gauss--Newton의 초기값·Step Halving에 따른 SSE 수렴 이력}
 \end{figure}
 \clearpage
 
-% D19: Logarithmic fitting (filenames contain spaces and parentheses)
+% D19: Logarithmic fitting
 \begin{figure}[p]
 \centering
 \includegraphics[width=0.90\textwidth]{\detokenize{figD19_bias.png}}
@@ -1210,6 +1216,7 @@ Gauss--Newton의 초기값·Step Halving에 따른 SSE 수렴 이력}
 \label{fig:app-d19-1}
 \end{figure}
 \clearpage
+
 \begin{figure}[p]
 \centering
 \includegraphics[width=0.90\textwidth]{\detokenize{figD19_hist.png}}
@@ -1219,8 +1226,22 @@ Gauss--Newton의 초기값·Step Halving에 따른 SSE 수렴 이력}
 \clearpage
 
 % =========================================================
+% Appendix: Code
+% =========================================================
+\clearpage
+\section*{Appendix: Code}
+\addcontentsline{toc}{section}{Appendix: Code}
+
+전체 소스 코드와 README(보고서의 모든 그림과 표를 다시 만드는 방법 포함)는 다음 공개 저장소에 있다.
+
+\begin{center}
+\url{https://github.com/ehan5949-lab/NA_D_Team4}
+\end{center}
+
+% =========================================================
 % Required Checklist (must be the last page)
 % =========================================================
+\clearpage
 \section*{Required Checklist}
 
 \begin{center}
@@ -1271,18 +1292,4 @@ $\checkmark$ & Presentation
 \end{tabular}
 \end{center}
 
-% =========================================================
-% Appendix: Code
-% =========================================================
-\clearpage
-\section*{Appendix: Code}
-\addcontentsline{toc}{section}{Appendix: Code}
-
-전체 소스 코드와 README(보고서의 모든 그림과 표를 다시 만드는 방법 포함)는 다음 공개 저장소에 있다.
-
-\begin{center}
-\url{https://github.com/ehan5949-lab/NA_D_Team4}
-\end{center}
-
 \end{document}
-⋮⋮⋮⋮
