@@ -370,7 +370,7 @@ D5는 2,001개, D6은 1,000개의 평가점을 사용하였다.
 \scriptsize
 \setlength{\tabcolsep}{3pt}
 \renewcommand{\arraystretch}{1.08}
-\caption{D5--D8 알고리즘 검증 결과}
+\caption{D5--D8 알고리즘 검증 결과 (Error는 기준해와의 최대 절댓값 차이 $\|e\|_\infty=\max_i|e_i|$이며, 무잡음 D8 행은 최종 SSE이다)}
 \label{tab:verification}
 
 \begin{tabular}{@{}cp{0.37\linewidth}p{0.31\linewidth}r@{}}
