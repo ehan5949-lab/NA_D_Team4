@@ -1185,7 +1185,7 @@ Gauss--Newton의 초기값·Step Halving에 따른 SSE 수렴 이력}
 % D17: Ridge regularisation
 \begin{figure}[p]
 \centering
-\includegraphics[width=0.90\textwidth]{d17_coef_path.png}
+\includegraphics[width=0.90\textwidth]{figD17_coef_path.png}
 \caption{D17-1: Ridge 정규화 계수 경로}
 \label{fig:app-d17-coef}
 \end{figure}
@@ -1193,7 +1193,7 @@ Gauss--Newton의 초기값·Step Halving에 따른 SSE 수렴 이력}
 
 \begin{figure}[p]
 \centering
-\includegraphics[width=0.90\textwidth]{d17_loocv.png}
+\includegraphics[width=0.90\textwidth]{figD17_loocv.png}
 \caption{D17-2: 정규화 매개변수에 따른 학습 및 LOOCV 오차}
 \label{fig:app-d17-loocv}
 \end{figure}
