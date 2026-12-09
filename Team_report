@@ -1101,4 +1101,57 @@ $\sigma=0.30$의 유효율은 86.8\%여서
 \end{figure}
 \clearpage
 
+% =========================================================
+% Required Checklist (must be the last page)
+% =========================================================
+\section*{Required Checklist}
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}c p{0.56\linewidth} c p{0.27\linewidth}@{}}
+\toprule
+ & Item & Task & Location \\
+\midrule
+$\checkmark$ & Error formula, node-polynomial bounds, barycentric/Newton form
+  & D1 & Sec.~2.1 \\
+$\checkmark$ & Spline tridiagonal systems (natural, clamped) and error orders explained
+  & D2 & Sec.~2.2 \\
+$\checkmark$ & Normal equations vs QR, conditioning, scaling, LOOCV defined
+  & D3 & Sec.~2.3 \\
+$\checkmark$ & Residuals and Jacobians for both models; Gauss--Newton step; weighting argument
+  & D4 & Sec.~2.4 \\
+\midrule
+$\checkmark$ & Polynomial interpolant and Chebyshev nodes, verified
+  & D5 & Tab.~\ref{tab:verification} \\
+$\checkmark$ & Natural and clamped splines with own Thomas solver, verified
+  & D6 & Tab.~\ref{tab:verification} \\
+$\checkmark$ & Own normal-equation and QR least squares; LOOCV
+  & D7 & Tab.~\ref{tab:verification}, Sec.~3.1 \\
+$\checkmark$ & Own Gauss--Newton with step halving, verified on synthetic data
+  & D8 & Tab.~\ref{tab:verification} \\
+\midrule
+$\checkmark$ & Figs: Runge interpolants; error vs $n$ for both node sets
+  & D9 & Fig.~\ref{fig:app-d9-runge}, \ref{fig:app-d9-runge-error}; Tab.~\ref{tab:d9} \\
+$\checkmark$ & Fig: spline convergence, slopes 2 and 4; spline vs polynomial on $f_R$
+  & D10 & Fig.~\ref{fig:app-d10-1}, \ref{fig:app-d10-2}; Tab.~\ref{tab:d10} \\
+$\checkmark$ & Table: $\operatorname{cond}(V^TV)$ raw vs scaled; NE vs QR coefficients
+  & D11 & Tab.~\ref{tab:d11} \\
+$\checkmark$ & Fig/table: training vs LOOCV error, chosen $m$, 2020/2030 extrapolation
+  & D12 & Tab.~\ref{tab:d12}; Fig.~\ref{fig:app-d12} \\
+$\checkmark$ & Table and fig: Lineweaver--Burk vs Gauss--Newton; SSE histories
+  & D13 & Tab.~\ref{tab:d13}; Fig.~\ref{fig:app-d13} \\
+$\checkmark$ & Logistic fit, 2020 prediction, comparison
+  & D14 & Tab.~\ref{tab:d14}; Fig.~\ref{fig:app-d14} \\
+$\checkmark$ & Discussion
+  & D15 & Sec.~5 \\
+\midrule
+$\square$ & Report structure, contribution statement, reproducible code with README
+  & -- & Sec.~1--5 \\
+$\checkmark$ & Presentation
+  & -- & -- \\
+\bottomrule
+\end{tabular}
+\end{center}
+
 \end{document}
