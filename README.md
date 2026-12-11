@@ -16,3 +16,4 @@ pip install -r requirements.txt
 - `data/` : US Census (1790-2010) and Puromycin datasets
 - `figures/` : Generated high-resolution plots (`.png`) included in the final report (P3 & P4 images)
 - `overleaf/` : Internal LaTeX source drafts for the team report and presentation slides (no execution required)
+-  `Team_final_pdf/` : 최종 보고서와 ppt의 pdf가 담긴 파일입니다. 
