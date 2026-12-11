@@ -1,610 +1,741 @@
-\documentclass[aspectratio=169, 8pt]{beamer}
-\usepackage[hangul]{kotex}
-\usepackage{amsmath,amssymb}
-\usepackage{graphicx,booktabs,array}
+\documentclass[aspectratio=169, 9pt]{beamer}
+
+% --------------------------------------------------
+% 1. 패키지 및 한국어 설정
+% --------------------------------------------------
+\usepackage{kotex}
+\usepackage{amsmath, amssymb, amsfonts}
+\usepackage{booktabs}
+\usepackage{graphicx}
 \usepackage{xcolor}
+\usepackage{array}
 \usepackage{tikz}
 
-% =====================================================================
-% 표지
-% =====================================================================
+% --------------------------------------------------
+% 2. 미니멀 그린 학술 테마 설정
+% --------------------------------------------------
 \usetheme{default}
-\usecolortheme{default}
+
+\definecolor{ForestGreen}{RGB}{0, 102, 54}
+\definecolor{DarkText}{RGB}{30, 35, 40}
+\definecolor{MutedGray}{RGB}{110, 118, 125}
+\definecolor{LineGray}{RGB}{210, 215, 220}
+\definecolor{CardBg}{RGB}{246, 248, 250}
+
+\setbeamercolor{normal text}{fg=DarkText, bg=white}
+\setbeamercolor{structure}{fg=ForestGreen}
+\setbeamercolor{frametitle}{fg=ForestGreen, bg=white}
+\setbeamercolor{item}{fg=ForestGreen}
+\setbeamercolor{card}{fg=DarkText, bg=CardBg}
+
+% 본문 상단 제목
+\setbeamerfont{frametitle}{series=\bfseries, size=\LARGE}
 \setbeamertemplate{navigation symbols}{}
-
-\definecolor{forest}{RGB}{24, 90, 55}      % 초안 PDF 메인 딥 그린
-\definecolor{accent}{RGB}{180, 45, 45}     % 강조 레드
-\definecolor{cardbg}{RGB}{246, 247, 249}   % 연회색 카드 배경
-\definecolor{rulegray}{RGB}{210, 214, 220} % 얇은 구분선 회색
-
-\setbeamercolor{normal text}{fg=black!88, bg=white}
-\setbeamercolor{structure}{fg=forest}
-\setbeamercolor{frametitle}{fg=forest, bg=white}
-\setbeamercolor{title}{fg=black!90, bg=white}
-\setbeamercolor{subtitle}{fg=forest}
-\setbeamercolor{author}{fg=black!75}
-\setbeamercolor{date}{fg=black!55}
-
-
-\setbeamertemplate{itemize item}{\color{forest}\scriptsize$\blacktriangleright$}
-\setbeamertemplate{itemize subitem}{\color{forest}\tiny$\bullet$}
-
+\setbeamersize{text margin left=8mm, text margin right=8mm}
 
 \setbeamertemplate{frametitle}{
-  \vspace*{0.6em}
-  \noindent{\color{forest}\large\bfseries\insertframetitle}\\[0.25em]
-  {\color{rulegray}\hrule height 0.8pt}
-  \vspace*{0.2em}
+    \vspace{2.5mm}
+    \usebeamerfont{frametitle}\insertframetitle
+    \vspace{1mm}
+    \par\noindent{\color{LineGray}\rule{\textwidth}{0.6pt}}
 }
 
-% 하단 우측 페이지 번호 (2/18 형식)
 \setbeamertemplate{footline}{
-  \hfill
-  \raisebox{5pt}[0pt][0pt]{\color{black!45}\scriptsize \insertframenumber/\inserttotalframenumber\hspace{6mm}}
+    \hfill\color{MutedGray}\scriptsize\insertframenumber\,/\,\inserttotalframenumber\hspace{6mm}\vspace{2mm}
 }
 
+\setbeamertemplate{itemize item}{\scriptsize$\blacktriangleright$}
+\setbeamertemplate{itemize subitem}{\scriptsize--}
 
-\setbeamertemplate{title page}{
-  \vspace*{2.2em}
-  \noindent{\footnotesize\color{forest}\textbf{\insertsubtitle}}\\[0.5em]
-  {\fontsize{22}{26}\selectfont\bfseries\color{black!90}\inserttitle}\\[0.4em]
-  {\normalsize\color{black!55}Numerical Stability, Convergence Order, and Transformation Bias}\\[1.0em]
-  {\color{rulegray}\hrule height 0.8pt}
-  \vspace*{1.2em}
-  \noindent{\small\color{black!80}\insertauthor}\\[0.8em]
-  {\footnotesize\color{black!50}\insertdate}
-
-  \begin{tikzpicture}[remember picture, overlay]
-    \node[anchor=south east, xshift=-8mm, yshift=8mm, opacity=0.35] at (current page.south east) {
-      \includegraphics[width=2.2cm]{cnu_logo.png}
-    };
-  \end{tikzpicture}
-}
-
-
-\newcommand{\greencard}[2]{%
-  \noindent
-  \begingroup
-  \setlength{\fboxsep}{0pt}%
-  \colorbox{cardbg}{%
-    {\color{forest}\rule{2.5pt}{1em}}%
-    \hspace{0pt}%
-    \begin{minipage}{\dimexpr\linewidth-2.5pt\relax}
-      \vspace{5pt}
-      \hspace{7pt}\begin{minipage}{\dimexpr\linewidth-14pt\relax}
-        {\color{forest}\textbf{#1}}\\[0.25em]
+% 카드 박스 매크로
+\newcommand{\cardbox}[2]{%
+    \begin{beamercolorbox}[sep=2mm, wd=\linewidth]{card}
+        {\color{ForestGreen}\small\textbf{#1}}\par\vspace{1mm}
         #2
-      \end{minipage}
-      \vspace{5pt}
-    \end{minipage}%
-  }%
-  \endgroup
+    \end{beamercolorbox}%
 }
 
-\setbeamersize{text margin left=6mm, text margin right=6mm}
-\setlength{\leftmargini}{1.2em}
-
-\title{Interpolation and Data Fitting}
-\subtitle{MTH3019-2 FINAL PROJECT $\cdot$ SET D}
-\author{Team 4 - 팀장: 한은이  팀원: 김예지  박용규  장서인}
-\date{Department of Mathematics $\cdot$ Fall 2026}
-
+% 행 간격
+\linespread{1.2}
+\renewcommand{\arraystretch}{1.12}
+\makeatletter
+\g@addto@macro\@listI{\setlength{\itemsep}{2.5pt}\setlength{\parsep}{0pt}}
+\makeatother
 \begin{document}
 
-% =====================================================================
-% Slide 1: 표지
-% =====================================================================
+% ==================================================
+% Slide 1: 표지 
+% ==================================================
 \begin{frame}[plain]
-\titlepage
+    \vspace{12mm}
+    {\color{ForestGreen}\footnotesize\textbf{MTH3019-2 FINAL PROJECT $\cdot$ SET D}}\par\vspace{2mm}
+    {\color{DarkText}\fontsize{24}{28}\selectfont\textbf{Interpolation and Data Fitting}}\par\vspace{2mm}
+    {\color{LineGray}\rule{\textwidth}{0.6pt}}\par\vspace{4mm}
+    {\color{DarkText}\small \textbf{Team 4} - 팀장: 한은이 \quad 팀원: 김예지 \; 박용규 \; 장서인}\par\vspace{1.5mm}
+    {\color{MutedGray}\footnotesize Department of Mathematics $\cdot$ Fall 2026}
+    \begin{tikzpicture}[remember picture, overlay]
+        \node[anchor=south east, xshift=-6mm, yshift=4mm, opacity=0.22] at (current page.south east) {
+            \includegraphics[height=28mm]{cnu_logo.png}
+        };
+    \end{tikzpicture}
 \end{frame}
 
-% =====================================================================
-% Slide 2: 발표 구성 및 실험 개요
-% =====================================================================
-\begin{frame}{1. 목차 및 실험 구성}
-\noindent
-\begin{minipage}[t]{0.48\textwidth}
-\greencard{1. 보간법 비교 (D1, D2, D5, D6, D9, D10)}{
-\begin{itemize}\setlength{\itemsep}{3pt}
-    \item 전역 다항식 보간: 등간격 vs. Chebyshev 노드
-    \item 큐빅 스플라인: Natural vs. Clamped 경계 조건
-    \item 대상 함수: $f_R(x)=\frac{1}{1+25x^2}$, $g(x)=e^x$
-\end{itemize}
-}
-\vspace{0.9em}
-\greencard{2. 선형 최소제곱과 모델 선택 (D3, D7, D11, D12)}{
-\begin{itemize}\setlength{\itemsep}{3pt}
-    \item 정규방정식($V^TV$) vs. Householder QR
-    \item 변수 스케일링 $\tau=(t-1900)/110$ 효과
-    \item LOOCV 차수 선택 및 2020/2030년 외삽
-\end{itemize}
-}
-\end{minipage}
-\hfill
-\begin{minipage}[t]{0.48\textwidth}
-\greencard{3. 비선형 최소제곱 피팅 (D4, D8, D13, D14)}{
-\begin{itemize}\setlength{\itemsep}{3pt}
-    \item Puromycin: Lineweaver--Burk vs. Gauss--Newton
-    \item 미국 인구: 로지스틱 성장 모델 및 부분 선형화
-    \item 스텝 반감법(Step Halving)에 따른 수렴성 비교
-\end{itemize}
-}
-\vspace{0.9em}
-\greencard{4. 추가 실험 및 종합 의견 (D15--D19)}{
-\begin{itemize}\setlength{\itemsep}{3pt}
-    \item Levenberg--Marquardt, Ridge 정규화, 평활 스플라인
-    \item 로그 변환($\ln y$)과 직접 피팅($y$)의 잡음별 편향
-    \item 보간과 피팅의 선택 기준 정리
-\end{itemize}
-}
-\end{minipage}
+% ==================================================
+% Slide 2: 목차 및 실험 구성 (1/2)
+% ==================================================
+\begin{frame}{1. 목차 및 실험 구성 (1/2): 목표 및 대상 데이터}
+
+    \cardbox{핵심 목표 (In One Sentence)}{
+        \normalsize 통제된 시험 함수와 두 개의 실제 데이터셋에 대해 \textbf{전역 다항 보간, 큐빅 스플라인, 선형/비선형 최소제곱}을 비교하고, \textbf{변수 변환 선형화가 원래 데이터 피팅과 왜 다른 문제인지} 수치적으로 규명한다.
+    }
+    \vspace{2.5mm}
+    \begin{columns}[T]
+        \begin{column}{0.48\textwidth}
+            \cardbox{통제된 시험 함수 (Controlled Tests)}{
+                \footnotesize
+                \begin{itemize}
+                    \item \textbf{Runge 함수}: $f_R(x) = \dfrac{1}{1+25x^2}$ on $[-1, 1]$\\
+                          {\scriptsize\color{MutedGray} 등간격 보간 발산 vs. Chebyshev 노드 수렴 비교}
+                    \vspace{1.5mm}
+                    \item \textbf{Smooth 함수}: $g(x) = e^x$ on $[0, 1]$\\
+                          {\scriptsize\color{MutedGray} 경계 조건(Natural vs. Clamped)에 따른 수렴 차수 검증}
+                \end{itemize}
+            }
+        \end{column}
+        \begin{column}{0.48\textwidth}
+            \cardbox{실제 데이터셋 (Real Datasets)}{
+                \footnotesize
+                \begin{itemize}
+                    \item \textbf{Data set 1: 미국 인구 (US Census)}\\
+                          1790--2010년 ($N=23$, 백만 명); 2020년 값(\texttt{331.449})은 외삽 검증용 보류
+                    \vspace{1.5mm}
+                    \item \textbf{Data set 2: Puromycin 효소 반응}\\
+                          기질 농도 $s$\,(ppm) vs. 반응 속도 $v$\,(counts/min$^2$), $N=12$ (Bates \& Watts, 1988)
+                \end{itemize}
+            }
+        \end{column}
+    \end{columns}
 \end{frame}
 
-% =====================================================================
-% Slide 3: Part II 구현 및 검증 요약
-% =====================================================================
-\begin{frame}{2. 수치 알고리즘 구현 및 검증 요약 (D5--D8)}
-\greencard{구현 원칙}{
-모든 알고리즘은 NumPy 기본 연산만으로 직접 구현하였으며, SciPy 및 \texttt{numpy.linalg.lstsq}는 검증용 기준해로만 사용함.
-}
-\vspace{0.6em}
-\begin{center}
-\resizebox{0.98\textwidth}{!}{%
-\begin{tabular}{cllr}
-\toprule
-\textbf{\color{forest}항목} & \textbf{\color{forest}구현 방법 및 검증 대상} & \textbf{\color{forest}비교 기준} & \textbf{\color{forest}최대 오차 / SSE} \\
-\midrule
-\textbf{D5} & Barycentric 보간 ($n=10$, Chebyshev/등간격) & 정확한 10차 다항식 & $2.70 / 5.30 \times 10^{-15}$ \\
- & Barycentric 평가기 ($n=10$, Chebyshev) & SciPy reference & $6.70 \times 10^{-16}$ \\
-\midrule
-\textbf{D6} & Clamped 큐빅 스플라인 (6개 구간, Thomas 해법) & 정확한 3차 다항식 & $7.11 \times 10^{-15}$ \\
- & Natural / Clamped 스플라인 평가기 & SciPy CubicSpline & $3.60 / 3.60 \times 10^{-15}$ \\
-\midrule
-\textbf{D7} & 정규방정식 / Householder QR (2차 다항식) & \texttt{numpy.linalg.lstsq} & $2.22 / 4.44 \times 10^{-16}$ \\
-\midrule
-\textbf{D8} & Householder QR ($30\times 4$ 행렬) & \texttt{numpy.linalg.lstsq} & $2.22 \times 10^{-16}$ \\
- & 해석적 Jacobian (Michaelis--Menten / Logistic) & 중앙 차분 근사 & $1.49\times 10^{-7} / 8.53\times 10^{-6}$ \\
- & 잡음 없는 합성 데이터 Gauss--Newton 복원 & 참 파라미터 & $\text{SSE} = 0$ (7회) \\
-\bottomrule
-\end{tabular}%
-}
-\end{center}
+% ==================================================
+% Slide 3: 목차 및 실험 구성 (2/2)
+% ==================================================
+\begin{frame}{1. 목차 및 실험 구성 (2/2): 진행 절차}
+    \begin{columns}[T]
+        \begin{column}{0.48\textwidth}
+            \cardbox{1. 보간법 비교 (D1, D2, D5, D6, D9, D10)}{
+                \normalsize
+                \begin{itemize}
+                    \item 전역 다항식 보간: 등간격 vs. Chebyshev 노드
+                    \item 큐빅 스플라인: Natural vs. Clamped 경계 조건
+                    \item 대상 함수: $f_R(x) = \frac{1}{1+25x^2}$, $g(x) = e^x$
+                \end{itemize}
+            }
+            \vspace{2.5mm}
+            \cardbox{2. 선형 최소제곱과 모델 선택 (D3, D7, D11, D12)}{
+                \normalsize
+                \begin{itemize}
+                    \item 정규방정식($V^TV$) vs. Householder QR
+                    \item 변수 스케일링 $\tau = (t-1900)/110$ 효과
+                    \item LOOCV 차수 선택 및 2020/2030년 외삽
+                \end{itemize}
+            }
+        \end{column}
+        \begin{column}{0.48\textwidth}
+            \cardbox{3. 비선형 최소제곱 피팅 (D4, D8, D13, D14)}{
+                \normalsize
+                \begin{itemize}
+                    \item Puromycin: Lineweaver--Burk vs. Gauss--Newton
+                    \item 미국 인구: 로지스틱 성장 모델 및 부분 선형화
+                    \item 스텝 반감법(Step Halving)에 따른 수렴성 비교
+                \end{itemize}
+            }
+            \vspace{2.5mm}
+            \cardbox{4. 추가 실험 및 종합 의견 (D15--D19)}{
+                \normalsize
+                \begin{itemize}
+                    \item Levenberg--Marquardt, Ridge 정규화, 평활 스플라인
+                    \item 로그 변환($\ln y$)과 직접 피팅($y$)의 잡음별 편향
+                    \item 보간과 피팅의 선택 기준 정리
+                \end{itemize}
+            }
+        \end{column}
+    \end{columns}
 \end{frame}
 
-% =====================================================================
-% Slide 4: D9 Runge 현상
-% =====================================================================
-\begin{frame}{3. Runge 함수 보간과 노드 배치 (D9)}
-\noindent
-\begin{minipage}[c]{0.52\textwidth}
-\centering
-\includegraphics[width=0.95\linewidth, height=0.33\textheight, keepaspectratio]{figD9_runge.png}\\[0.2em]
-\includegraphics[width=0.95\linewidth, height=0.35\textheight, keepaspectratio]{figD9_runge_error.png}
-\end{minipage}
-\hfill
-\begin{minipage}[c]{0.45\textwidth}
-\greencard{보간 오차 상계}{
-\[
-\|f-p_n\|_\infty \le \frac{\|f^{(n+1)}\|_\infty}{(n+1)!}\max|\omega_n|
-\]
-\centering
-\resizebox{0.94\linewidth}{!}{%
-\begin{tabular}{ccc}
-\toprule
-차수 $n$ & 등간격 최대오차 & Chebyshev 최대오차 \\
-\midrule
-10 & 1.9156 & 0.1092 \\
-20 & \textcolor{accent}{59.8223} & 0.0153 \\
-40 & \textcolor{accent}{$1.05\times 10^5$} & $2.89\times 10^{-4}$ \\
-\bottomrule
-\end{tabular}%
-}
-}
-\vspace{0.5em}
-\raggedright
-\begin{itemize}\setlength{\itemsep}{2pt}
-    \item 등간격 고차 보간은 끝점 부근에서 큰 진동이 발생하며, Lebesgue 상수의 급격한 증가로 보간 오차가 증폭됨 
-    \item Chebyshev 노드는 $\|\omega_n\|_\infty = 2^{-n}$을 달성하며 차수 증가에 따라 오차가 감소함
-\end{itemize}
-\end{minipage}
+% ==================================================
+% Slide 4: 이론 및 구현 검증 I
+% ==================================================
+\begin{frame}{2. 이론 및 구현 검증 I: 보간법과 삼차 스플라인 (D1--D2, D5--D6)}
+    \begin{columns}[c]
+        \begin{column}{0.47\textwidth}
+            \cardbox{Barycentric Interpolation \& $\Lambda_n$ (D1)}{
+                \scriptsize
+                \vspace{-1mm}
+                \[
+                    p_n(x) = \frac{\sum_{j=0}^n \frac{w_j}{x-x_j} y_j}{\sum_{j=0}^n \frac{w_j}{x-x_j}}, \quad
+                    \|f - p_n\|_\infty \le \frac{\|f^{(n+1)}\|_\infty}{(n+1)!}\max|\omega_n|
+                \]
+                \begin{itemize}
+                    \item 평가 비용 $\mathcal{O}(n)$, 노드 일치 시 $y_j$ 직접 반환
+                    \item \textbf{Lebesgue 상수 $\Lambda_n$}: 등간격은 지수 증가, Chebyshev는 $\mathcal{O}(\log n)$
+                \end{itemize}
+            }
+            \vspace{2mm}
+            \cardbox{Cubic Splines \& Thomas Algorithm (D2)}{
+                \scriptsize
+                \begin{itemize}
+                    \item \textbf{Natural} ($M_0 = M_n = 0$): 끝점 곡률 불일치 $\to \mathcal{O}(h^2)$
+                    \item \textbf{Clamped / Not-a-knot}: 끝점 조건 보존 $\to \mathcal{O}(h^4)$
+                    \item 삼중대각행렬 직접 Thomas 솔버 구현 ($\mathcal{O}(n)$)
+                \end{itemize}
+            }
+        \end{column}
+        \begin{column}{0.50\textwidth}
+            \cardbox{솔버 검증 결과 (D5--D6)}{
+                {\centering
+                \setlength{\tabcolsep}{3.5pt}
+                \resizebox{\linewidth}{!}{%
+                \begin{tabular}{@{}lll@{}}
+                    \toprule
+                    \textbf{Task} & \textbf{Test Case (Reference)} & \textbf{Max Error} \\
+                    \midrule
+                    D5 & Cheb. weights $n=10$ (Direct) & $2.60 \times 10^{-15}$ \\
+                    D5 & Deg-10 Poly Cheb./Equi. (Exact) & $2.70 / 5.30 \times 10^{-15}$ \\
+                    D5 & Barycentric eval (SciPy) & $6.70 \times 10^{-16}$ \\
+                    \midrule
+                    D6 & Clamped spline (Exact cubic) & $7.11 \times 10^{-15}$ \\
+                    D6 & Natural/Clamped (SciPy) & $3.60 / 3.60 \times 10^{-15}$ \\
+                    \bottomrule
+                \end{tabular}%
+                }\par}
+                \vspace{2mm}
+                \scriptsize$\blacktriangleright$ 자체 구현한 Barycentric 보간기와 Thomas 스플라인 솔버 모두 기계 정밀도($10^{-15}$) 수준에서 일치함을 확인.
+            }
+        \end{column}
+    \end{columns}
 \end{frame}
 
-% =====================================================================
-% Slide 5: D10 스플라인 수렴 차수
-% =====================================================================
-\begin{frame}{4. 큐빅 스플라인 경계 조건과 수렴 차수 (D10)}
-\noindent
-\begin{minipage}[c]{0.52\textwidth}
-\centering
-\includegraphics[width=0.95\linewidth, height=0.34\textheight, keepaspectratio]{figD10-1_spline.png}\\[0.2em]
-\includegraphics[width=0.95\linewidth, height=0.34\textheight, keepaspectratio]{figD10-2_spline.png}
-\end{minipage}
-\hfill
-\begin{minipage}[c]{0.45\textwidth}
-\greencard{$g(x)=e^x$ 격자 간격 축소 실험}{
-\begin{itemize}\setlength{\itemsep}{2pt}
-    \item \textbf{Natural ($M_0=M_n=0$):} 실제 끝점 곡률($1, e$)과 달라 끝점 오차에 지배 (실측 기울기 \textbf{1.996})
-    \item \textbf{Clamped ($S'=f'$):} 양 끝 기울기 조건으로 경계 왜곡 해소 (실측 기울기 \textbf{3.989})
-\end{itemize}
-}
-\vspace{0.6em}
-\greencard{Runge 함수 비교 ($n=40$)}{
-\begin{itemize}\setlength{\itemsep}{2pt}
-    \item 등간격 노드에서도 Clamped 스플라인은 최대오차 $2.78\times 10^{-4}$로 안정적 수렴
-    \item 단, $n=50$ 이상 고차에서는 Chebyshev 보간($3.97\times 10^{-5}$)이 더 빠르게 수렴함
-\end{itemize}
-}
-\end{minipage}
+% ==================================================
+% Slide 5: 이론 및 구현 검증 II
+% ==================================================
+\begin{frame}{3. 이론 및 구현 검증 II: 선형 및 비선형 최소제곱 (D3--D4, D7--D8)}
+    \begin{columns}[c]
+\begin{column}{0.5\textwidth}
+            \cardbox{선형 최소제곱 (Linear Least Squares) (D3)}{
+                \footnotesize
+                \begin{itemize}\setlength{\itemsep}{4pt}
+                    \item \textbf{조건수와 QR}: $\mathrm{cond}_2(V^TV)=\mathrm{cond}_2(V)^2$ $\Rightarrow$ 스케일링 $\tau=(t-1900)/110$ 및 Householder QR($Rc=Q^Ty$)로 완화
+                    \item \textbf{LOOCV}: 관측값 제외 예측오차 평균으로 과적합 탐지
+                \end{itemize}
+            }
+            \vspace{4mm}
+            \cardbox{비선형 최소제곱 (Nonlinear Least Squares) (D4)}{
+                \footnotesize
+                \begin{itemize}\setlength{\itemsep}{4pt}
+                    \item \textbf{Gauss--Newton}: $r(p+\delta) \approx r + J\delta$ $\Rightarrow$ QR로 $\min_\delta \|r+J\delta\|_2$ + Step Halving으로 수렴 안정화
+                    \item \textbf{Lineweaver--Burk 변환}: $\dfrac{1}{v+\varepsilon} \approx \dfrac{1}{v} - \dfrac{\varepsilon}{v^2}$\\[2pt]
+                      $\Rightarrow$ 오차 분산이 $1/v^4$에 비례해 작은 $v$를 과대 가중
+                \end{itemize}
+            }
+        \end{column}
+        \begin{column}{0.50\textwidth}
+            \cardbox{솔버 검증 결과 (D7--D8)}{
+                {\centering
+                \setlength{\tabcolsep}{3.5pt}
+                \resizebox{\linewidth}{!}{%
+                \begin{tabular}{@{}lll@{}}
+                    \toprule
+                    \textbf{Task} & \textbf{Test Case (Reference)} & \textbf{Error / SSE} \\
+                    \midrule
+                    D7 & Normal Eq. / QR (NumPy \texttt{lstsq}) & $2.22 / 4.44 \times 10^{-16}$ \\
+                    D7 & Deg-5 Poly (Exact coeff.) & $4.30 \times 10^{-15}$ \\
+                    \midrule
+                    D8 & Householder QR (NumPy \texttt{lstsq}) & $2.22 \times 10^{-16}$ \\
+                    D8 & Analytic Jac. MM/Log (FD) & $1.49\times 10^{-7} / 8.53\times 10^{-6}$ \\
+                    D8 & Noiseless MM (200, 0.08) & $\mathrm{SSE}=0$ (7 iter.) \\
+                    D8 & Noiseless Logistic & $\mathrm{SSE}=2.43 \times 10^{-26}$ \\
+                    \bottomrule
+                \end{tabular}%
+                }\par}
+                \vspace{2mm}
+                \scriptsize$\blacktriangleright$  QR·최소제곱 솔버는 기준해와 기계 오차($10^{-15}\sim 10^{-16}$) 수준으로 일치하며, Jacobian(FD 대비)과 무잡음 합성 데이터 복원도 검증함.
+            }
+        \end{column}
+    \end{columns}
 \end{frame}
 
-% =====================================================================
-% Slide 6: D11 조건수 폭발
-% =====================================================================
-\begin{frame}{5. 다항식 최소제곱의 조건수와 변수 스케일링 (D11)}
-\noindent
-\begin{minipage}[c]{0.54\textwidth}
-\centering
-\includegraphics[width=\linewidth, height=0.68\textheight, keepaspectratio]{tabD11_conditionin.png}
-\end{minipage}
-\hfill
-\begin{minipage}[c]{0.43\textwidth}
-\greencard{해법 공식 및 조건수 관계}{
-\begin{itemize}\setlength{\itemsep}{2pt}
-    \item \textbf{정규방정식:} $V^TVc = V^Ty$
-    \item \textbf{Householder QR:} $V = QR,\quad Rc = Q^Ty$
-    \item \textbf{조건수 관계:} $\operatorname{cond}_2(V^TV) = \operatorname{cond}_2(V)^2$
-\end{itemize}
-}
-\vspace{0.5em}
-\greencard{원 연도 vs. 스케일링 비교}{
-\begin{itemize}\setlength{\itemsep}{2.5pt}
-    \item \textbf{원 연도 $t \in [1790, 2010]$:} 열별 크기 차이로 $m \ge 2$부터 $\operatorname{cond}(V^TV) > 10^{16}$ 도달
-    \item $m=5$에서 정규방정식과 QR의 계수 상대 차이가 \textcolor{accent}{1.3}까지 커져 정밀도 상실
-    \item \textbf{스케일링 $\tau = \frac{t-1900}{110}$:} $m=12$에서도 $\operatorname{cond}(V^TV)=4.4\times 10^8$으로 개선
-    \item 스케일 후에는 정규방정식도 $m=12$까지 QR과 약 8자리 일치(상대 차이 $8.1\times 10^{-9}$)함
-\end{itemize}
-}
-\end{minipage}
+% ==================================================
+% Slide 6: D9 Runge 현상
+% ==================================================
+\begin{frame}{4. Runge 함수 보간과 노드 배치 (D9)}
+   \begin{columns}[c]
+        \begin{column}{0.50\textwidth}
+            \centering
+            \includegraphics[width=\textwidth, height=0.36\textheight, keepaspectratio]{figD9_runge.png}\\[1.5mm]
+            \includegraphics[width=0.90\textwidth, height=0.43\textheight, keepaspectratio]{figD9_runge_error.png}
+        \end{column}
+        \begin{column}{0.48\textwidth}
+            \cardbox{보간 오차 상계 - 2,001개 격자 평가}{
+                \scriptsize
+                \vspace{-1mm}
+                \[
+                    \|f - p_n\|_\infty \le \frac{\|f^{(n+1)}\|_\infty}{(n+1)!}\max|\omega_n|
+                \]
+                {\centering
+                \setlength{\tabcolsep}{6pt}
+                \begin{tabular}{@{}ccc@{}}
+                    \toprule
+                    차수 $n$ & 등간격 최대오차 & Chebyshev 최대오차 \\
+                    \midrule
+                    10 & 1.9156 & 0.1092 \\
+                    20 & {\color{red!70!black} 59.8223} & 0.0153 \\
+                    40 & {\color{red!70!black} $1.05\times 10^5$} & $2.89\times 10^{-4}$ \\
+                    \bottomrule
+                \end{tabular}\par}
+            }
+            \vspace{2.5mm}
+            \footnotesize
+            \begin{itemize}
+                \item \textbf{등간격 노드:} 끝점 부근 $\omega_n(x)$와  Lebesgue 상수가 지수적으로 커져 오차가 발산
+                \item \textbf{Chebyshev 노드:} $\|\omega_n\|_\infty = 2^{-n}$ 및 $\Lambda_n = \mathcal{O}(\log n)$으로 억제되어 차수 증가에 따라 수렴
+            \end{itemize}
+        \end{column}
+    \end{columns}
 \end{frame}
 
-% =====================================================================
-% Slide 7: D12 LOOCV & 외삽 실패
-% =====================================================================
-\begin{frame}{6. LOOCV 차수 선택과 외삽 오차 비교 (D12)}
-\noindent
-\begin{minipage}[c]{0.48\textwidth}
-\centering
-\includegraphics[width=\linewidth, height=0.66\textheight, keepaspectratio]{figD12_loocv.png}
-\end{minipage}
-\hfill
-\begin{minipage}[c]{0.49\textwidth}
-\centering
-\resizebox{\linewidth}{!}{%
-\begin{tabular}{rcccc}
-\toprule
-$m$ & Train RMS & LOOCV RMS & 2020 (오차) & 2030 예측 \\
-\midrule
-1 & 26.742 & 30.267 & 267.2 (64.2) & 280.8 \\
-\textbf{3} & \textbf{2.500} & \textcolor{forest}{\textbf{2.898}} & \textbf{339.5 (8.1)} & \textbf{372.3} \\
-7 & 2.150 & 3.519 & 331.8 (0.3) & 346.1 \\
-11 & 1.285 & 23.387 & 205.8 (125.6) & \textcolor{accent}{$-511.2$} \\
-12 & 1.038 & 14.006 & 69.7 (261.7) & \textcolor{accent}{$-1532.0$} \\
-\bottomrule
-\end{tabular}%
-}
-\vspace{0.5em}
-\raggedright
-\greencard{모델 차수 선택 분석}{
-\begin{itemize}\setlength{\itemsep}{2pt}
-    \item 훈련 오차는 차수가 커질수록 단조 감소하나, LOOCV RMS는 \textbf{$m=3$에서 최솟값($2.898$)}을 가짐
-    \item $m=11, 12$는 훈련 구간 밖에서 급격히 진동하며 2030년 인구를 음수로 예측함
-    \item 단일 연도(2020) 오차만으로는 과적합 여부를 판단할 수 없음
-\end{itemize}
-}
-\end{minipage}
+% ==================================================
+% Slide 7: D10 스플라인 수렴 차수
+% ==================================================
+\begin{frame}{5. 큐빅 스플라인 경계 조건과 수렴 차수 (D10)}
+    \begin{columns}[c]
+\begin{column}{0.45\textwidth}
+            \centering
+            \includegraphics[width=\textwidth, height=0.39\textheight, keepaspectratio]{figD10-1_spline.png}\\[1.5mm]
+            \includegraphics[width=\textwidth, height=0.39\textheight, keepaspectratio]{figD10-2_spline.png}
+        \end{column}
+        \begin{column}{0.52\textwidth}
+            \cardbox{$g(x) = e^x$ 격자 간격 축소 실험}{
+                \footnotesize
+                \begin{itemize}
+                    \item \textbf{Natural} ($M_0=M_n=0$): 실제 끝점 곡률($1, e$)과 달라 끝점 오차에 지배 (실측 기울기 \textbf{1.996})
+                    \item \textbf{Clamped} ($S'=f'$): 양 끝 기울기 조건으로 경계 왜곡 해소 (실측 기울기 \textbf{3.989})
+                \end{itemize}
+            }
+            \vspace{3mm}
+            \cardbox{Runge 함수 비교 ($n = 40$)}{
+                \footnotesize
+                \begin{itemize}
+                    \item 등간격 노드에서도 Clamped 스플라인은 최대오차 $2.78\times 10^{-4}$로 안정적 수렴
+                    \item 단, $n = 50$ 이상 고차에서는 Chebyshev 보간($3.97\times 10^{-5}$)이 더 빠르게 수렴
+                \end{itemize}
+            }
+        \end{column}
+    \end{columns}
 \end{frame}
 
-% =====================================================================
-% Slide 8: D13 Puromycin 비선형 피팅
-% =====================================================================
-\begin{frame}{7. Puromycin: 선형화 변환과 Gauss--Newton 비교 (D13)}
-\noindent
-\begin{minipage}[c]{0.53\textwidth}
-\centering
-\includegraphics[width=\linewidth, height=0.68\textheight, keepaspectratio]{figD13_puromycin.png}
-\end{minipage}
-\hfill
-\begin{minipage}[c]{0.44\textwidth}
-\centering
-\resizebox{\linewidth}{!}{%
-\begin{tabular}{lcccc}
-\toprule
-방법 & $V_{\max}$ & $K_m$ & SSE($v$) & 반복 \\
-\midrule
-Lineweaver--Burk & 195.8027 & 0.048407 & 1920.64 & -- \\
-\textbf{GN (LB 초기값)} & \textbf{212.6837} & \textbf{0.064121} & \textcolor{forest}{\textbf{1195.45}} & \textbf{9} \\
-GN (100,1) + SH & 212.6837 & 0.064121 & 1195.45 & 14 \\
-GN (100,1) No SH & -- & -- & \textcolor{accent}{$2.35\times 10^{14}$} & 15 \\
-\bottomrule
-\end{tabular}%
-}
-\vspace{0.5em}
-\raggedright
-\greencard{선형화 vs. 비선형 피팅}{
-\begin{itemize}\setlength{\itemsep}{2pt}
-    \item 역수 변환 $\frac{1}{v+\varepsilon} \approx \frac{1}{v} - \frac{\varepsilon}{v^2}$는 작은 속도 구간의 오차 분산을 $\sigma^2/v^4$로 키움
-    \item 원본 속도 기준 Gauss--Newton은 LB 대비 SSE를 \textbf{37.8\% 감소}시킴
-    \item 초기값 $(100,1)$에서 감쇠 없는 GN은 발산하나 Step Halving으로 14회 만에 수렴
-\end{itemize}
-}
-\end{minipage}
+% ==================================================
+% Slide 8: D11 조건수 및 스케일링
+% ==================================================
+\begin{frame}{6. 다항식 최소제곱의 조건수와 변수 스케일링 (D11)}
+    \begin{columns}[c]
+        \begin{column}{0.53\textwidth}
+            \centering
+            \includegraphics[width=\textwidth, height=0.60\textheight, keepaspectratio]{tabD11_conditionin.png}
+        \end{column}
+        \begin{column}{0.45\textwidth}
+            \cardbox{공식 및 조건수 관계}{
+                \footnotesize
+                \begin{itemize}
+                    \item \textbf{정규방정식}: $V^T V c = V^T y$
+                    \item \textbf{Householder QR}: $V = QR, \quad Rc = Q^T y$
+                    \item \textbf{조건수 관계}: $\mathrm{cond}_2(V^T V) = \mathrm{cond}_2(V)^2$
+                \end{itemize}
+            }
+            \vspace{2mm}
+            \cardbox{원 연도 vs. 스케일링 비교}{
+                \footnotesize
+                \begin{itemize}
+                    \item \textbf{원 연도} $t \in [1790, 2010]$: 열별 크기 차이로 $m \ge 2$부터 $\mathrm{cond}(V^TV) > 10^{16}$ 도달
+                    \item $m=5$에서 정규방정식과 QR의 계수 상대 차이가 \textbf{1.3}까지 커져 정밀도 상실
+                    \item \textbf{스케일링} $\tau = \frac{t-1900}{110}$: $m=12$에서도 $\mathrm{cond}(V^TV) = 4.4\times 10^8$으로 개선
+                    \item 스케일 후에는 정규방정식도 $m=12$까지 QR과 유사하게 일치 (계수 상대 차이 $8.1\times 10^{-9}$)
+                \end{itemize}
+            }
+        \end{column}
+    \end{columns}
 \end{frame}
 
-% =====================================================================
-% Slide 9: D14 로지스틱 성장 & 외삽
-% =====================================================================
-\begin{frame}{8. 미국 인구: 로지스틱 성장 모델과 교차 검증 (D14)}
-\noindent
-\begin{minipage}[c]{0.53\textwidth}
-\centering
-\includegraphics[width=\linewidth, height=0.68\textheight, keepaspectratio]{figD14_logistic.png}
-\end{minipage}
-\hfill
-\begin{minipage}[c]{0.44\textwidth}
-\centering
-\resizebox{\linewidth}{!}{%
-\begin{tabular}{lccc}
-\toprule
-방법 & 추정 파라미터 ($K, r, t_0$) & 훈련 SSE & 2020 예측 (오차) \\
-\midrule
-\textbf{GN Logistic} & \textbf{483.80, 0.02083, 1984.94} & \textbf{520.28} & \textcolor{forest}{\textbf{326.514 (1.49\%)}} \\
-부분선형화+GS & 398.10, 0.02521, 1963.95 & 1310.32 & 320.167 (3.40\%) \\
-3차 다항식(D12) & -- & 143.75 & 339.521 (2.44\%) \\
-\bottomrule
-\end{tabular}%
-}
-\vspace{0.5em}
-\raggedright
-\greencard{외삽 성능 및 변환 왜곡}{
-\begin{itemize}\setlength{\itemsep}{2pt}
-    \item 상한 $K$로 수렴하는 구조 덕분에 2020년 예측 오차(1.49\%)가 3차 다항식(2.44\%)보다 작음
-    \item 부분 선형화($\ln(K/P-1)$)는 도함수 크기 $K/[P(K-P)]$로 인해 초기 소규모 인구 오차가 크게 반영됨
-\end{itemize}
-}
-\end{minipage}
+% ==================================================
+% Slide 9: D12 LOOCV 차수 선택
+% ==================================================
+\begin{frame}{7. LOOCV 차수 선택과 외삽 오차 비교 (D12)}
+    \begin{columns}[c]
+        \begin{column}{0.46\textwidth}
+            \centering
+            \includegraphics[width=\textwidth, height=0.62\textheight, keepaspectratio]{figD12_loocv.png}
+        \end{column}
+        \begin{column}{0.52\textwidth}
+            {\centering
+            \scriptsize
+            \setlength{\tabcolsep}{4pt}
+            \begin{tabular}{@{}ccccc@{}}
+                \toprule
+                $m$ & Train RMS & LOOCV RMS & 2020 (오차) & 2030 예측 \\
+                \midrule
+                1 & 26.742 & 30.267 & 267.2 (64.2) & 280.8 \\
+                \textbf{3} & \textbf{2.500} & {\color{ForestGreen}\textbf{2.898}} & \textbf{339.5 (8.1)} & \textbf{372.3} \\
+                7 & 2.150 & 3.519 & 331.8 (0.3) & 346.1 \\
+                11 & 1.285 & 23.387 & 205.8 (125.6) & {\color{red!70!black} $-511.2$} \\
+                12 & 1.038 & 14.006 & 69.7 (261.7) & {\color{red!70!black} $-1532.0$} \\
+                \bottomrule
+            \end{tabular}\par}
+            \vspace{2.5mm}
+            \cardbox{모델 차수 선택 분석}{
+                \footnotesize
+                \begin{itemize}
+                    \item 훈련 오차는 차수가 커질수록 단조 감소하나, LOOCV는 \textbf{$m=3$에서 최솟값(2.898)}을 가짐
+                    \item $m=11, 12$는 훈련 구간 밖에서 급격히 진동하며 2030년 인구를 음수로 예측
+                    \item 단일 연도(2020) 오차만으로는 과적합 여부를 단정할 수 없음
+                \end{itemize}
+            }
+        \end{column}
+    \end{columns}
 \end{frame}
 
-% =====================================================================
-% Slide 10: D16 Challenge Levenberg-Marquardt
-% =====================================================================
-\begin{frame}{9. [Challenge] Levenberg--Marquardt 수렴 개선 (D16)}
-\noindent
-\begin{minipage}[c]{0.53\textwidth}
-\centering
-\includegraphics[width=\linewidth, height=0.68\textheight, keepaspectratio]{figD16_lm.png}
-\end{minipage}
-\hfill
-\begin{minipage}[c]{0.44\textwidth}
-\greencard{확장 최소제곱 시스템 구성}{
-\[
-\begin{bmatrix} J \\ \sqrt{\mu}I \end{bmatrix}\delta \approx \begin{bmatrix} -r \\ 0 \end{bmatrix} \quad (\text{D8 QR 활용})
-\]
-\begin{itemize}\setlength{\itemsep}{2pt}
-    \item \textbf{초반 ($\mu \approx 10^4$):} 나쁜 초기값 $(100,1)$에서 경사하강법 방향으로 과도한 갱신을 억제
-    \item \textbf{중반 ($\mu$ 감소):} SSE 감소 이후 GN에 가까운 단계량으로 가속 (11회 부근 최솟값 접근)
-    \item \textbf{종료 ($\mu$ 증가):} 최솟값 정밀도 한계 도달 후 보폭을 줄이며 20회 만에 수렴 ($\text{SSE}=1195.45$)
-\end{itemize}
+% ==================================================
+% Slide 10: D13 Puromycin 비교
+% ==================================================
+\begin{frame}{8. Puromycin: 선형화 변환과 Gauss--Newton 비교 (D13)}
+    \begin{columns}[c]
+        \begin{column}{0.50\textwidth}
+            \centering
+            \includegraphics[width=\textwidth, height=0.60\textheight, keepaspectratio]{figD13_puromycin.png}
+        \end{column}
+        \begin{column}{0.48\textwidth}
+            {\centering
+            \setlength{\tabcolsep}{3.5pt}
+            \resizebox{\linewidth}{!}{%
+            \begin{tabular}{@{}lcccc@{}}
+                \toprule
+                방법 & $V_{\max}$ & $K_m$ & $\mathrm{SSE}(v)$ & 반복 \\
+                \midrule
+                Lineweaver--Burk & 195.8027 & 0.048407 & 1920.64 & -- \\
+                \textbf{GN (LB 초기값)} & \textbf{212.6837} & \textbf{0.064121} & {\color{ForestGreen}\textbf{1195.45}} & \textbf{9} \\
+                GN (100,1) + SH & 212.6837 & 0.064121 & 1195.45 & 14 \\
+                GN (100,1) No SH & -- & -- & {\color{red!70!black} $2.35\times 10^{14}$} & 15 \\
+                \bottomrule
+            \end{tabular}%
+            }\par}
+            \vspace{2.5mm}
+            \cardbox{선형화 vs. 비선형 피팅}{
+\footnotesize
+    \begin{itemize}
+        \item \textbf{Lineweaver--Burk}: 역수 변환($\frac{1}{v+\varepsilon} \approx \frac{1}{v} - \frac{\varepsilon}{v^2}$)이 저속 구간 오차 분산을 $\sigma^2/v^4$로 증폭 ($\text{SSE}=1920.64$)
+        \item \textbf{GN (LB 초기값)}: 원본 속도 기준 피팅으로 9회 만에 수렴, LB 대비 SSE \textbf{37.8\% 감소} ($1195.45$)
+        \item \textbf{초기값 $(100, 1)$ 비교}: 감쇠 없는 GN $\to$ 발산, Step Halving 적용 $\to$ 14회 만에 수렴
+    \end{itemize}
 }
-\end{minipage}
+        \end{column}
+    \end{columns}
 \end{frame}
 
-% =====================================================================
-% Slide 11: D17 Challenge Ridge 정규화
-% =====================================================================
-\begin{frame}{10. [Challenge] 12차 다항식 Ridge 정규화 (D17)}
-\noindent
-\begin{minipage}[c]{0.50\textwidth}
-\centering
-\includegraphics[width=0.92\linewidth, height=0.33\textheight, keepaspectratio]{d17_coef_path.png}\\[0.2em]
-\includegraphics[width=0.92\linewidth, height=0.33\textheight, keepaspectratio]{d17_loocv.png}
-\end{minipage}
-\hfill
-\begin{minipage}[c]{0.47\textwidth}
-\centering
-\resizebox{\linewidth}{!}{%
-\begin{tabular}{lcccc}
-\toprule
-모델 & $\|c\|_2$ & LOOCV & 2020 & 2030 \\
-\midrule
-12차 OLS & $1.48\times 10^4$ & 14.01 & 69.7 & $-1532.0$ \\
-Ridge ($1.6\times 10^{-8}$) & $1.31\times 10^4$ & \textbf{2.34} & 93.4 & $-1356.7$ \\
-\textbf{Ridge ($1.6\times 10^{-2}$)} & \textbf{$1.76\times 10^2$} & \textbf{2.95} & \textbf{330.9} & \textbf{336.5} \\
-3차 OLS (D12) & $1.82\times 10^2$ & 2.90 & 339.5 & 372.3 \\
-\bottomrule
-\end{tabular}%
-}
-\vspace{0.5em}
-\raggedright
-\greencard{정규화 파라미터 $\lambda$ 선택}{
-\begin{itemize}\setlength{\itemsep}{2pt}
-    \item $\lambda=1.6\times 10^{-8}$은 LOOCV 최솟값이나 폭이 좁으며 2030년 외삽이 여전히 음수임
-    \item $\lambda=1.6\times 10^{-2}$ 구간에서 계수 노름이 축소되고 외삽이 상대적으로 안정화 됨.
-\end{itemize}
-}
-\end{minipage}
+% ==================================================
+% Slide 11: D14 로지스틱 성장 모델
+% ==================================================
+\begin{frame}{9. 미국 인구: 로지스틱 성장 모델과 교차 검증 (D14)}
+    \begin{columns}[c]
+        \begin{column}{0.50\textwidth}
+            \centering
+            \includegraphics[width=\textwidth, height=0.68\textheight, keepaspectratio]{figD14_logistic.png}
+        \end{column}
+        \begin{column}{0.48\textwidth}
+            {\centering
+            \setlength{\tabcolsep}{3pt}
+            \resizebox{\linewidth}{!}{%
+            \begin{tabular}{@{}lccc@{}}
+                \toprule
+                방법 & 추정 파라미터 $(K, r, t_0)$ & 훈련 SSE & 2020 예측 (오차) \\
+                \midrule
+                \textbf{GN Logistic} & \textbf{483.80, 0.02083, 1984.94} & \textbf{520.28} & {\color{ForestGreen}\textbf{326.514 (1.49\%)}} \\
+                부분선형화+GS & 398.10, 0.02521, 1963.95 & 1310.32 & 320.167 (3.40\%) \\
+                3차 다항식(D12) & -- & 143.75 & 339.521 (2.44\%) \\
+                \bottomrule
+            \end{tabular}%
+            }\par}
+            \vspace{2.5mm}
+            \cardbox{모델 수식 및 외삽·변환 분석}{
+                \footnotesize
+                $P(t) = \dfrac{K}{1 + e^{-r(t-t_0)}}$ \quad (2020년 실제값: $331.449$)
+                \vspace{1.5mm}
+                \begin{itemize}
+                    \item \textbf{외삽 안정성:} 훈련 SSE는 3차 다항식이 작으나, 상한 $K$로 포화되는 구조 덕분에 2020년 예측 오차(1.49\%)는 GN Logistic이 가장 작음
+                    \item \textbf{변환 왜곡:} 부분 선형화($\ln(K/P - 1)$) + 황금분할 탐색(GS)은 도함수 크기 $K/[P(K-P)]$로 인해 초기 소규모 인구 오차가 크게 반영됨
+                \end{itemize}
+            }
+        \end{column}
+    \end{columns}
 \end{frame}
 
-% =====================================================================
-% Slide 12: D18 Challenge Smoothing Splines
-% =====================================================================
-\begin{frame}{11. [Challenge] 평활 스플라인과 잡음 데이터 근사 (D18)}
-\noindent
-\begin{minipage}[c]{0.53\textwidth}
-\centering
-\includegraphics[width=\linewidth, height=0.68\textheight, keepaspectratio]{figD18_comparison.png}
-\end{minipage}
-\hfill
-\begin{minipage}[c]{0.44\textwidth}
-\greencard{목적함수}{
-$\sum_{i=1}^N (y_i - s(x_i))^2 + \lambda \int_{x_1}^{x_N} (s''(x))^2 dx$
-}
-\vspace{0.4em}
-\centering
-\resizebox{0.92\linewidth}{!}{%
-\begin{tabular}{rcc}
-\toprule
-$\lambda$ & 관측 SSE & 참함수 RMSE \\
-\midrule
-$0$ (보간) & 0.0000 & 0.1123 \\
-$10^{-6}$ & 0.0328 & 0.0954 \\
-$10^{-5}$ & 0.1756 & 0.0705 \\
-\textbf{$10^{-4}$} & 0.3086 & \textcolor{forest}{\textbf{0.0590}} \\
-$10^{-3}$ & 0.6137 & 0.0819 \\
-\bottomrule
-\end{tabular}%
-}
-\vspace{0.4em}
-\raggedright
-\begin{itemize}\setlength{\itemsep}{2pt}
-    \item $\lambda=0$ 보간 스플라인은 관측 오차가 0이지만 잡음을 그대로 통과해 참함수 오차가 큼
-    \item $\lambda=10^{-4}$에서 곡률을 적절히 억제하여 참함수 RMSE가 가장 작아짐
-\end{itemize}
-
-\end{minipage}
+% ==================================================
+% Slide 12: D15 중간 종합 및 Part IV 연결
+% ==================================================
+\begin{frame}{10. 종합 고찰: 보간 vs. 피팅 및 한계 (D15)}
+    \begin{columns}[c]
+        \begin{column}{0.49\textwidth}
+            \textbf{\color{ForestGreen}\normalsize 언제 보간하고 언제 피팅할 것인가?}\\[1.5mm]
+            \scriptsize
+            \renewcommand{\arraystretch}{1.35}
+            \begin{tabular}{@{}p{0.27\linewidth} p{0.31\linewidth} p{0.35\linewidth}@{}}
+            \toprule
+            \textbf{데이터 조건} & \textbf{권장 기법} & \textbf{핵심 근거 (D9--D14)} \\
+            \midrule
+            무잡음 +\newline 노드 선택 가능 & \textbf{Chebyshev 보간} & 등간격 발산($10^5$) 억제,\newline $2.89\times 10^{-4}$ 수렴 (D9) \\
+            \midrule
+            무잡음 +\newline 노드 고정 & \textbf{Clamped 스플라인} & Natural $\mathcal{O}(h^2)$ 대비\newline $\mathcal{O}(h^4)$ 정확도 달성 (D10) \\
+            \midrule
+            잡음 있음 +\newline 구간 내 추세 & \textbf{스케일링+QR}\newline (3차 다항식) & 조건수 폭발 방지 및\newline LOOCV 최소($2.898$) (D11--12) \\
+            \midrule
+            잡음 있음 +\newline 외삽·물리 해석 & \textbf{원본 스케일 GN}\newline (로지스틱 / MM) & 역수·로그 오차 증폭 방지,\newline 포화 구조로 유계 예측 (D13--14) \\
+            \bottomrule
+            \end{tabular}
+        \end{column}
+        \begin{column}{0.48\textwidth}
+            \cardbox{\color{red!70!black}앞서 드러난 4가지 한계 $\rightarrow$ Part IV}{
+                \footnotesize
+                \begin{enumerate}\setlength{\itemsep}{1.5pt}
+                    \item \textbf{초기값 민감도(D13):} GN 보폭 제어 실패 시 발산\\
+                    $\Rightarrow$ \textbf{D16: Levenberg--Marquardt}로 수렴 구제
+                    \item \textbf{고차 다항식 과적합(D12):} 12차 외삽 폭주($-1532$)\\
+                    $\Rightarrow$ \textbf{D17: Ridge 정규화}로 계수 노름 억제
+                    \item \textbf{잡음 데이터 근사:} 스플라인 과도한 진동\\
+                    $\Rightarrow$ \textbf{D18: Smoothing Splines}로 곡률 제어
+                    \item \textbf{변환 피팅 왜곡(D13,14):} 선형화($1/v, \ln$) 추정량 편향\\
+                    $\Rightarrow$ \textbf{D19: Monte Carlo 편향 검증}
+                \end{enumerate}
+            }
+            \vspace{1.2mm}
+            \cardbox{데이터셋별 최종 채택 모델 (Reported Fits)}{
+                \scriptsize
+                \begin{itemize}\setlength{\itemsep}{2pt}
+                    \item \textbf{미국 인구:} 외삽·포화 구조는 \textbf{GN 로지스틱} ($K=483.80, r=0.02083$), 구간 내 추세는 \textbf{3차 다항식} 채택 (2020 오차 1.49\%는 단일 시점 참고용)
+                    \item \textbf{Puromycin:} 원본 속도 기준 \textbf{GN} ($V_{\max}=212.68, K_m=0.0641$) 채택 (LB 대비 SSE 37.8\% 감소)
+                \end{itemize}
+            }
+        \end{column}
+    \end{columns}
 \end{frame}
 
-% =====================================================================
-% Slide 13: D19 Challenge Monte Carlo 편향
-% =====================================================================
-\begin{frame}{12. [Challenge] $\ln y$ 대 $y$ 직접 피팅의 잡음 구조별 편향 (D19)}
-\noindent
-\begin{minipage}[c]{0.52\textwidth}
-\centering
-\includegraphics[width=\linewidth, height=0.68\textheight, keepaspectratio]{figD19_bias.png}
-\end{minipage}
-\hfill
-\begin{minipage}[c]{0.45\textwidth}
-\centering
-\includegraphics[width=0.92\linewidth, height=0.33\textheight, keepaspectratio]{figD19_hist.png}
-\vspace{0.4em}
-\raggedright
-\greencard{잡음 모델별 편향 비교}{
-\begin{itemize}\setlength{\itemsep}{2pt}
-    \item \textbf{덧셈 잡음 ($y+\sigma z$):} $\ln(y+\varepsilon) \approx \ln y + \frac{\varepsilon}{y} - \frac{\varepsilon^2}{2y^2}$로 인해 로그 피팅(A)에 양의 편향이 발생하며 직접 GN 피팅(B)이 유리함
-    \item \textbf{곱셈 잡음 ($ye^{\sigma z}$):} 로그 변환 후 가법 정규 잡음이 되므로 로그 피팅(A)의 기울기 $b$ 편향이 더 작음
-\end{itemize}
-}
-\end{minipage}
+% ==================================================
+% Slide 12: D16 Levenberg-Marquardt 수렴 개선
+% ==================================================
+\begin{frame}{11. [Challenge] Levenberg--Marquardt 수렴 개선 (D16)}
+    \begin{columns}[c]
+        \begin{column}{0.50\textwidth}
+            \centering
+            \includegraphics[width=\textwidth, height=0.68\textheight, keepaspectratio]{figD16_lm.png}
+        \end{column}
+        \begin{column}{0.48\textwidth}
+            \cardbox{확장 최소제곱 시스템 구성}{
+                \begin{center}
+                $\begin{bmatrix} J \\ \sqrt{\mu}I \end{bmatrix} \delta \approx \begin{bmatrix} -r \\ 0 \end{bmatrix}$
+                \quad
+                \begin{tabular}{@{}c@{}}
+                    {\small \textbf{D8 QR 활용}} \\
+                    {\scriptsize (조건수 제곱 회피)}
+                \end{tabular}
+                \end{center}
+                \vspace{1.5mm}
+                \footnotesize
+                \begin{itemize}\setlength{\itemsep}{3pt}
+                    \item \textbf{초반 ($\mu: 10^{-2} \to 10^{4}$):} 나쁜 시작점 $(100,1)$에서 $\mu$를 크게 높여 경사하강법 방향으로 발산 억제
+                    \item \textbf{중반 ($\mu$ 감소):} SSE 감소 후 $\mu$를 낮춰 GN에 가까운 보폭으로 가속 (11회 부근 최솟값 근접)
+                    \item \textbf{종료 ($\mu$ 증가)}: 최솟값 도달 후 추가 SSE 감소가 어려워진 정체 구간에서 종료 ($\mathrm{SSE} = 1195.45$)
+                \end{itemize}
+            }
+        \end{column}
+    \end{columns}
 \end{frame}
 
-% =====================================================================
-% Slide 14: D15 종합 고찰 및 결론
-% =====================================================================
-\begin{frame}{13. 종합 고찰 및 결론 (D15)}
-\noindent
-\begin{minipage}[t]{0.48\textwidth}
-\greencard{1. 보간과 피팅의 선택 기준}{
-\begin{itemize}\setlength{\itemsep}{2pt}
-    \item \textbf{보간:} 오차가 없고 노드를 선택할 수 있으면 Chebyshev 보간, 고정 노드면 Clamped 스플라인($\mathcal{O}(h^4)$) 사용
-    \item \textbf{피팅:} 잡음이 있거나 외삽이 필요할 때 최소제곱 피팅을 적용하되, LOOCV와 모형 구조를 함께 고려
-\end{itemize}
-}
-\vspace{0.8em}
-\greencard{2. 데이터셋별 최종 보고 모델}{
-\begin{itemize}\setlength{\itemsep}{2pt}
-    \item \textbf{미국 인구:} Gauss--Newton 로지스틱 ($K=483.80$, 포화구조로 외삽이 유계), 구간 내 추세는 3차 다항식
-    \item \textbf{Puromycin:} 원본 속도 기준 Gauss--Newton ($V_{\max}=212.68, K_m=0.0641$)
-\end{itemize}
-}
-\end{minipage}
-\hfill
-\begin{minipage}[t]{0.48\textwidth}
-\greencard{3. 실험에서 확인한 한계 (What Did Not Work)}{
-\begin{itemize}\setlength{\itemsep}{2pt}
-    \item 등간격 고차 보간: $n=20$에서 최대오차 59.8로 발산
-    \item Unscaled 정규방정식: $m=5$에서 계수 정확도 붕괴
-    \item 역수·로그 선형화: 작은 값의 오차를 증폭시켜 해 왜곡
-    \item 감쇠 없는 Gauss--Newton: 나쁜 초기값에서 발산
-    \item Ridge 전역 최소 LOOCV: 좁은 골짜기($\lambda=10^{-8}$) 선택 시 과적합 잔존
-\end{itemize}
-}
-\vspace{0.6em}
-$\Rightarrow$ 차수나 반복 횟수보다 \textbf{\color{forest}노드, 기저, 변수 척도, 오차 척도}의 선택이 결과를 좌우함.
-\end{minipage}
+% ==================================================
+% Slide 15: Challenge D17
+% ==================================================
+\begin{frame}{12. [Challenge] 12차 다항식 Ridge 정규화 (D17)}
+\begin{columns}[c]
+        \begin{column}{0.47\textwidth}
+            \centering
+            \includegraphics[width=\textwidth, height=0.39\textheight, keepaspectratio]{figD17_coef_path.png}\\[1.5mm]
+            \includegraphics[width=\textwidth, height=0.39\textheight, keepaspectratio]{figD17_loocv.png}
+        \end{column}
+        \begin{column}{0.50\textwidth}
+            {\centering
+            \footnotesize
+            \renewcommand{\arraystretch}{1.18}
+            \setlength{\tabcolsep}{4.5pt}
+            \resizebox{\linewidth}{!}{%
+            \begin{tabular}{@{}lcccc@{}}
+                \toprule
+                모델 & $\|c\|_2$ & LOOCV & 2020 & 2030 \\
+                \midrule
+                12차 OLS & $1.48\times 10^4$ & 14.01 & 69.7 & $-1532.0$ \\
+                Ridge ($1.6\times 10^{-8}$) & $1.31\times 10^4$ & \textbf{2.34} & 93.4 & $-1356.7$ \\
+                \textbf{Ridge ($1.6\times 10^{-2}$)} & $\mathbf{1.76\times 10^2}$ & \textbf{2.95} & \textbf{330.9} & \textbf{336.5} \\
+                3차 OLS (D12) & $1.82\times 10^2$ & 2.90 & 339.5 & 372.3 \\
+                \bottomrule
+            \end{tabular}%
+            }\par}
+            \vspace{2.5mm}
+            \cardbox{정규화 파라미터 $\lambda$ 선택}{
+                \footnotesize
+                \begin{itemize}
+                    \item $\lambda = 1.6\times 10^{-8}$은 LOOCV 최솟값이나 폭이 좁으며 2030년 외삽이 여전히 음수임
+                    \item $\lambda = 1.6\times 10^{-2}$ 구간에서 계수 노름이 축소되고 외삽이 안정화됨
+                \end{itemize}
+            }
+        \end{column}
+    \end{columns}
 \end{frame}
 
-% =====================================================================
-% Slide 15: 상황별 알고리즘 선택 기준
-% =====================================================================
-\begin{frame}{14. 상황별 알고리즘 선택 기준}
-\begin{center}
-\resizebox{0.98\textwidth}{!}{%
-\begin{tabular}{p{0.23\textwidth}p{0.26\textwidth}p{0.44\textwidth}}
-\toprule
-\textbf{\color{forest}데이터 조건} & \textbf{\color{forest}권장 기법} & \textbf{\color{forest}실험 기반 선택 근거 (D9--D19)} \\
-\midrule
-\textbf{노이즈 없음 + 노드 선택 가능} & \textbf{Chebyshev 보간}\newline (Barycentric 공식) & 등간격 보간은 $n=40$에서 $1.05\times 10^5$로 발산하나, Chebyshev는 $2.89\times 10^{-4}$로 수렴 (D9) \\
-\midrule
-\textbf{노이즈 없음 + 노드 고정} & \textbf{Clamped 큐빅 스플라인}\newline (끝점 모를 시 Not-a-knot) & Natural 조건은 끝점 곡률 왜곡으로 $\mathcal{O}(h^2)$에 머무르나, Clamped는 $\mathcal{O}(h^4)$ 달성 (D10) \\
-\midrule
-\textbf{노이즈 있음 + 구간 내 추세} & \textbf{스케일링 + QR 최소제곱}\newline 또는 \textbf{평활 스플라인} & Unscaled $V^TV$는 $m=5$에서 붕괴하며, LOOCV($m=3$) 또는 $\lambda=10^{-4}$로 과적합 억제 (D11, D12, D18) \\
-\midrule
-\textbf{노이즈 있음 + 외삽 및 비선형 모형} & \textbf{원본 스케일 GN / LM}\newline (곱셈 잡음 시 $\ln y$ 허용) & 역수·로그 선형화는 저농도·초기 오차를 증폭시키며, 원본 스케일 GN이 예측 오차를 최소화함 (D13, D14, D19) \\
-\bottomrule
-\end{tabular}%
-}
-\end{center}
+% ==================================================
+% Slide 16: Challenge D18 
+% ==================================================
+\begin{frame}{13. [Challenge] 평활 스플라인과 잡음 데이터 근사 (D18)}
+    \begin{columns}[c]
+        \begin{column}{0.50\textwidth}
+            \centering
+            \includegraphics[width=\textwidth, height=0.62\textheight, keepaspectratio]{figD18_comparison.png}
+        \end{column}
+        \begin{column}{0.48\textwidth}
+            \cardbox{목적함수}{
+                \scriptsize
+                \vspace{-2mm}
+                \[
+                    \sum_{i=1}^N (y_i - s(x_i))^2 + \lambda \int (s''(x))^2 dx
+                \]
+                \vspace{-3mm}
+            }
+            \vspace{2mm}
+            {\centering
+            \small
+            \renewcommand{\arraystretch}{1.15}
+            \setlength{\tabcolsep}{9pt}
+            \begin{tabular}{@{}ccc@{}}
+                \toprule
+                $\lambda$ & 관측 SSE & 참함수 RMSE \\
+                \midrule
+                0 (보간) & 0.0000 & 0.1123 \\
+                $10^{-6}$ & 0.0328 & 0.0954 \\
+                $10^{-5}$ & 0.1756 & 0.0705 \\
+                $10^{-4}$ & \textbf{0.3086} & {\color{ForestGreen}\textbf{0.0590}} \\
+                $10^{-3}$ & 0.6137 & 0.0819 \\
+                \bottomrule
+            \end{tabular}\par}
+            \vspace{2mm}
+            \footnotesize
+            \begin{itemize}
+                \item $\lambda = 0$ 보간 스플라인은 관측 오차가 0이지만 잡음을 그대로 통과해 참함수 오차가 큼
+                \item $\lambda = 10^{-4}$에서 곡률을 적절히 억제하여 참함수 RMSE가 가장 작아짐
+            \end{itemize}
+        \end{column}
+    \end{columns}
 \end{frame}
 
-% =====================================================================
-% Slide 16: 전체 요약 및 결론
-% =====================================================================
+% ==================================================
+% Slide 17: Challenge D19
+% ==================================================
+\begin{frame}{14. [Challenge] Monte Carlo: $\ln y$ vs $y$ 피팅 편향 분석 (D19)}
+\begin{columns}[c]
+        \begin{column}{0.48\textwidth}
+            \centering
+            \includegraphics[width=\textwidth, height=0.49\textheight, keepaspectratio]{figD19_bias.png}
+        \end{column}
+        \begin{column}{0.50\textwidth}
+            \centering
+            \includegraphics[width=\textwidth, height=0.49\textheight, keepaspectratio]{figD19_hist.png}
+        \end{column}
+    \end{columns}
+    \vspace{1.5mm}
+    \cardbox{잡음 모델별 편향 비교  ($y=ae^{-bt}$, A: $\ln y$ QR, B: 직접 GN) - 반복 실험 : 2,000회}{
+        \scriptsize
+        \begin{itemize}
+           \item \textbf{덧셈 잡음 ($y+\sigma z$):} $\ln(y+\varepsilon) \approx \ln y + \frac{\varepsilon}{y} - \frac{\varepsilon^2}{2y^2}$로 인해 로그 피팅(A)에 양의 편향이 발생하며 직접 GN 피팅(B)이 유리함
+            \item \textbf{곱셈 잡음 ($ye^{\sigma z}$)}: 로그 공간에서 가법 정규 잡음이 되어 A의 $b$ 편향이 작음 ($-0.0004$, $\sigma=0.30$ 기준), 반면 B는 편향 증가 ($a$ 편향 $+0.3115$)
+        \end{itemize}
+    }
+\end{frame}
+
+% ==================================================
+% Slide 17: 전체 요약, 결론 및 후속 개선 방향 (통합)
+% ==================================================
 \begin{frame}{15. 전체 요약 및 결론}
-\greencard{1. 구현 및 수치 안정성 검증 (Part II)}{
-Barycentric 보간, Thomas 스플라인, Householder QR, Gauss--Newton/LM을 직접 구현하여 SciPy 및 NumPy 기준해 대비 $10^{-15}\sim 10^{-16}$ 수준의 기계 정밀도 일치를 확인함.
-}
-\vspace{0.6em}
-\greencard{2. 보간과 선형 회귀의 오차 제어 (D9--D12, D17--D18)}{
-고차 근사에서는 차수를 높이는 것보다 노드 배치(Chebyshev), 경계 조건(Clamped), 변수 스케일링($\tau\in[-1,1]$), 교차 검증(LOOCV) 및 정규화($\lambda$)가 오차와 외삽 안정성을 결정함.
-}
-\vspace{0.6em}
-\greencard{3. 비선형 최소제곱과 변환 편향 (D13--D14, D16, D19)}{
-선형화 변환($1/v$, $\ln$)은 오차 분산을 왜곡하여 파라미터 편향을 유발하므로, 덧셈 잡음 환경에서는 Step Halving 또는 Levenberg--Marquardt를 결합한 원본 스케일 비선형 최적화가 적합함.
-}
-\vspace{0.8em}
-\noindent\textbf{\color{forest}$\blacksquare$ 결론:} 수치 근사에서는 알고리즘의 복잡도나 다항식 차수보다 \textbf{노드 배치, 변수 스케일링, 그리고 데이터의 잡음 구조에 맞는 오차 척도 설정}이 해의 정확도를 결정함.
+    \begin{columns}[c]
+        \begin{column}{0.54\textwidth}
+            \cardbox{1. 구현 및 수치 안정성 검증 (Part II)}{
+                \scriptsize Barycentric, Thomas, Householder QR, Gauss--Newton을 직접 구현하여 SciPy·NumPy 기준해 대비 $10^{-15} \sim 10^{-16}$ 수준의 기계 정밀도 일치를 확인함.
+            }
+            \vspace{1.5mm}
+            \cardbox{2. 보간과 선형 회귀의 오차 제어 (D9--D12, D17--D18)}{
+                \scriptsize 고차 근사에서는 차수를 높이는 것보다 노드 배치(Chebyshev), 경계 조건(Clamped), 변수 스케일링($\tau$), LOOCV 및 정규화($\lambda$)가 오차와 외삽 안정성을 결정함.
+            }
+            \vspace{1.5mm}
+            \cardbox{3. 비선형 최소제곱과 변환 편향 (D13--D14, D16, D19)}{
+                \scriptsize 선형화 변환($1/v, \ln$)은 오차 분산을 왜곡해 편향을 유발하므로, 덧셈 잡음 환경에서는 Step Halving 또는 LM을 결합한 원본 스케일 최적화가 적합함.
+            }
+        \end{column}
+        \begin{column}{0.43\textwidth}
+            \cardbox{후속 개선 방향 (What We Would Do Next)}{
+                \scriptsize
+                \begin{itemize}\setlength{\itemsep}{4pt}
+                    \item \textbf{다중 시점 후향 검증:} 2020년 단일 시점 외삽 대신 과거 구간(예: 1990년까지 학습 후 2000·2010년 예측)과 로지스틱 LOOCV 비교
+                    \item \textbf{직교 다항식 기저 도입:} 단항식 대신 \textbf{Chebyshev / Legendre 기저}를 사용해 Vandermonde 조건수 폭발 근본 완화
+                    \item \textbf{자동 정규화 파라미터 선택:} Ridge와 평활 스플라인의 $\lambda$를 수동 탐색 대신 \textbf{GCV(일반화 교차검증)}로 자동화
+                \end{itemize}
+            }
+        \end{column}
+    \end{columns}
+    \vspace{2.5mm}
+    {\color{ForestGreen}\textbf{$\blacksquare$ 결론:}} {\footnotesize 수치 근사에서는 알고리즘의 복잡도나 다항식 차수보다 \textbf{노드 배치, 경계 조건, 변수 스케일링, 그리고 잡음 구조에 맞는 오차 척도 설정}이 해의 정확도를 좌우한다.}\par\vspace{1.2mm}
+
 \end{frame}
 
-% =====================================================================
-% Slide 17: Q & A
-% =====================================================================
-\begin{frame}
-\vfill
-\begin{center}
-{\fontsize{46}{52}\selectfont\bfseries\color{forest} Q \& A}\\[0.8em]
-
-\end{center}
-\vfill
+% ==================================================
+% Slide 19: Q&A
+% ==================================================
+\begin{frame}[plain]
+    \vspace*{\fill}
+    \begin{center}
+        {\color{ForestGreen}\fontsize{52}{60}\selectfont\textbf{Q \& A}}\par\vspace{5mm}
+        {\scriptsize\color{MutedGray} Code \& Reproducibility: \texttt{https://github.com/ehan5949-lab/NA\_D\_Team4}}
+    \end{center}
+    \vspace*{\fill}
 \end{frame}
 
-% =====================================================================
-% Slide 18: References (Set D 가이드라인 참고문헌)
-% =====================================================================
+% ==================================================
+% Slide 20: References
+% ==================================================
 \begin{frame}{16. References}
-\greencard{Textbooks \& Numerical Analysis References}{
-\begin{itemize}\setlength{\itemsep}{5pt}
-    \item \textbf{K. E. Atkinson and W. Han}, \textit{Elementary Numerical Analysis}, 3rd ed., John Wiley \& Sons, 2004.
-    \item \textbf{R. L. Burden and J. D. Faires}, \textit{Numerical Analysis}, 9th ed., Brooks/Cole, Cengage Learning, 2011.
-    \item \textbf{J. Nocedal and S. J. Wright}, \textit{Numerical Optimization}, 2nd ed., Springer, 2006.
-\end{itemize}
-}
-\vspace{0.9em}
-\greencard{Datasets \& Statistical Modeling Sources}{
-\begin{itemize}\setlength{\itemsep}{5pt}
-    \item \textbf{U.S. Census Bureau}, \textit{Historical Decennial Population Data (1790--2020)}, U.S. Department of Commerce.
-    \item \textbf{D. M. Bates and D. G. Watts}, \textit{Nonlinear Regression Analysis and Its Applications}, John Wiley \& Sons, 1988. (Puromycin Enzyme Kinetics Dataset)
-\end{itemize}
-}
+    \begin{beamercolorbox}[sep=2.8mm, wd=\linewidth]{card}
+        {\color{ForestGreen}\normalsize\textbf{Textbooks \& Numerical Analysis References}}\par\vspace{1.8mm}
+        \scriptsize
+        \begin{itemize}
+            \setlength{\itemsep}{1.5mm}
+            \item K. E. Atkinson and W. Han, \textit{Elementary Numerical Analysis}, 3rd ed., John Wiley \& Sons, 2004.
+            \item R. L. Burden and J. D. Faires, \textit{Numerical Analysis}, 9th ed., Brooks/Cole, Cengage Learning, 2011.
+            \item J.-P. Berrut and L. N. Trefethen, ``Barycentric Lagrange interpolation,'' \textit{SIAM Review}, 46(3):501--517, 2004.
+            \item L. N. Trefethen, \textit{Approximation Theory and Approximation Practice}, SIAM, 2013.
+            \item J. Nocedal and S. J. Wright, \textit{Numerical Optimization}, 2nd ed., Springer, 2006.
+        \end{itemize}
+    \end{beamercolorbox}
+    \vspace{3mm}
+    \begin{beamercolorbox}[sep=2.8mm, wd=\linewidth]{card}
+        {\color{ForestGreen}\normalsize\textbf{Datasets \& Statistical Modeling Sources}}\par\vspace{1.8mm}
+        \scriptsize
+        \begin{itemize}
+            \setlength{\itemsep}{1.5mm}
+            \item U.S. Census Bureau, \textit{Historical Decennial Population Data (1790--2020)}, U.S. Department of Commerce.
+            \item D. M. Bates and D. G. Watts, \textit{Nonlinear Regression Analysis and Its Applications}, John Wiley \& Sons, 1988. (Puromycin Enzyme Kinetics Dataset)
+        \end{itemize}
+    \end{beamercolorbox}
 \end{frame}
 
 \end{document}
