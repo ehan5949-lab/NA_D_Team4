@@ -588,8 +588,8 @@
             \cardbox{정규화 파라미터 $\lambda$ 선택}{
                 \footnotesize
                 \begin{itemize}
-                    \item $\lambda = 1.6\times 10^{-8}$은 LOOCV 최솟값이나 폭이 좁으며 2030년 외삽이 여전히 음수임
-                    \item $\lambda = 1.6\times 10^{-2}$ 구간에서 계수 노름이 축소되고 외삽이 안정화됨
+                    \item $\lambda=1.6\times10^{-2}$: LOOCV가 최솟값의 10\% 이내인 구간이 약 한 자릿수인 넓은 골짜기 $\Rightarrow$ 선택 (2020년 값은 미사용)
+                    \item 계수 노름 $1.76\times10^2$로 축소, LOOCV(2.95)는 3차 OLS(2.90)보다 약간 큼
                 \end{itemize}
             }
         \end{column}
