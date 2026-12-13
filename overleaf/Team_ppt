@@ -184,11 +184,11 @@
             \vspace{2mm}
             \cardbox{Cubic Splines \& Thomas Algorithm (D2)}{
                 \scriptsize
-                \begin{itemize}
-                    \item \textbf{Natural} ($M_0 = M_n = 0$): 끝점 곡률 불일치 $\to \mathcal{O}(h^2)$
-                    \item \textbf{Clamped / Not-a-knot}: 끝점 조건 보존 $\to \mathcal{O}(h^4)$
-                    \item 삼중대각행렬 직접 Thomas 솔버 구현 ($\mathcal{O}(n)$)
-                \end{itemize}
+\begin{itemize}
+            \item \textbf{Natural} ($M_0 = M_n = 0$): $e^x$의 끝점 곡률과 불일치 $\to$ 전체 최대오차 약 $\mathcal{O}(h^2)$
+            \item \textbf{Clamped}: 정확한 끝점 기울기 사용 $\to$ 매끄러운 함수에서 약 $\mathcal{O}(h^4)$
+            \item 삼중대각행렬 직접 Thomas 솔버 구현 ($\mathcal{O}(n)$)
+        \end{itemize}
             }
         \end{column}
         \begin{column}{0.50\textwidth}
@@ -318,8 +318,8 @@
             \cardbox{$g(x) = e^x$ 격자 간격 축소 실험}{
                 \footnotesize
                 \begin{itemize}
-                    \item \textbf{Natural} ($M_0=M_n=0$): 실제 끝점 곡률($1, e$)과 달라 끝점 오차에 지배 (실측 기울기 \textbf{1.996})
-                    \item \textbf{Clamped} ($S'=f'$): 양 끝 기울기 조건으로 경계 왜곡 해소 (실측 기울기 \textbf{3.989})
+                    \item \textbf{Natural} ($M_0=M_n=0$): 실제 끝점 곡률($1, e$)과 불일치 $\rightarrow$ 끝점 오차에 지배 (실측 기울기 \textbf{1.996})
+                    \item \textbf{Clamped} ($S'=f'$): 정확한 끝점 기울기 사용\\ 경계조건 일치 $\rightarrow$ (실측 기울기 \textbf{3.989})
                 \end{itemize}
             }
             \vspace{3mm}
@@ -464,13 +464,14 @@
             \end{tabular}%
             }\par}
             \vspace{2.5mm}
-            \cardbox{모델 수식 및 외삽·변환 분석}{
+\cardbox{모델 수식 및 외삽·부분 선형화 분석}{
                 \footnotesize
                 $P(t) = \dfrac{K}{1 + e^{-r(t-t_0)}}$ \quad (2020년 실제값: $331.449$)
                 \vspace{1.5mm}
-                \begin{itemize}
-                    \item \textbf{외삽 안정성:} 훈련 SSE는 3차 다항식이 작으나, 상한 $K$로 포화되는 구조 덕분에 2020년 예측 오차(1.49\%)는 GN Logistic이 가장 작음
-                    \item \textbf{변환 왜곡:} 부분 선형화($\ln(K/P - 1)$) + 황금분할 탐색(GS)은 도함수 크기 $K/[P(K-P)]$로 인해 초기 소규모 인구 오차가 크게 반영됨
+                \begin{itemize}\setlength{\itemsep}{2.5pt}
+                    \item \textbf{외삽 안정성:} 상한 $K$ 포화 구조 덕분에 2020년 예측 오차($1.49\%$)가 3차 다항식($2.44\%$)보다 작음
+                    \item \textbf{부분 선형화(GS) 절차:} $K$ 고정 $\to$ $\ln(K/P-1)$ 에서 $r, t_0$ 선형회귀 $\to$ 원본 SSE 계산 $\to$ 황금분할 탐색으로 $K$ 선택
+                    \item \textbf{해의 차이 원인:} $r, t_0$를 변환 공간에서 정하므로, 원본 SSE를 세 모수에 대해 동시에 최소화하는 GN과 결과가 다름
                 \end{itemize}
             }
         \end{column}
@@ -492,7 +493,7 @@
             \midrule
             무잡음 +\newline 노드 선택 가능 & \textbf{Chebyshev 보간} & 등간격 발산($10^5$) 억제,\newline $2.89\times 10^{-4}$ 수렴 (D9) \\
             \midrule
-            무잡음 +\newline 노드 고정 & \textbf{Clamped 스플라인} & Natural $\mathcal{O}(h^2)$ 대비\newline $\mathcal{O}(h^4)$ 정확도 달성 (D10) \\
+            무잡음 +\newline 노드 고정 & \textbf{Clamped 스플라인}\newline {\tiny (끝점 기울기 정보 필요)} & Natural $\mathcal{O}(h^2)$ 대비\newline $\mathcal{O}(h^4)$ 정확도 달성 (D10) \\
             \midrule
             잡음 있음 +\newline 구간 내 추세 & \textbf{스케일링+QR}\newline (3차 다항식) & 조건수 폭발 방지 및\newline LOOCV 최소($2.898$) (D11--12) \\
             \midrule
@@ -515,11 +516,12 @@
                 \end{enumerate}
             }
             \vspace{1.2mm}
-            \cardbox{데이터셋별 최종 채택 모델 (Reported Fits)}{
+            \cardbox{데이터별 최종 채택 모델}{
                 \scriptsize
                 \begin{itemize}\setlength{\itemsep}{2pt}
-                    \item \textbf{미국 인구:} 외삽·포화 구조는 \textbf{GN 로지스틱} ($K=483.80, r=0.02083$), 구간 내 추세는 \textbf{3차 다항식} 채택 (2020 오차 1.49\%는 단일 시점 참고용)
-                    \item \textbf{Puromycin:} 원본 속도 기준 \textbf{GN} ($V_{\max}=212.68, K_m=0.0641$) 채택 (LB 대비 SSE 37.8\% 감소)
+                    \item \textbf{미국 인구:} 외삽·포화 구조 $\rightarrow$ \textbf{GN 로지스틱}, 구간 내 추세 $\right$ \textbf{스케일링+ 3차 다항식}
+                    \item 
+                    \textbf{Puromycin:} 원본 속도 반응 기준 \textbf{GN}
                 \end{itemize}
             }
         \end{column}
@@ -669,33 +671,36 @@
 % ==================================================
 \begin{frame}{15. 전체 요약 및 결론}
     \begin{columns}[c]
-        \begin{column}{0.54\textwidth}
-            \cardbox{1. 구현 및 수치 안정성 검증 (Part II)}{
-                \scriptsize Barycentric, Thomas, Householder QR, Gauss--Newton을 직접 구현하여 SciPy·NumPy 기준해 대비 $10^{-15} \sim 10^{-16}$ 수준의 기계 정밀도 일치를 확인함.
+        \begin{column}{0.53\textwidth}
+            \cardbox{1. 직접 구현과 검증 (Part II)}{
+                \scriptsize
+                Barycentric, Thomas, Householder QR, Gauss--Newton을 구현함. 선형·보간 솔버는 기준해와 기계 정밀도 수준으로 일치하고, 비선형 솔버는 Jacobian 대조 및 무잡음 합성 데이터 모수 복원으로 검증함.
             }
             \vspace{1.5mm}
-            \cardbox{2. 보간과 선형 회귀의 오차 제어 (D9--D12, D17--D18)}{
-                \scriptsize 고차 근사에서는 차수를 높이는 것보다 노드 배치(Chebyshev), 경계 조건(Clamped), 변수 스케일링($\tau$), LOOCV 및 정규화($\lambda$)가 오차와 외삽 안정성을 결정함.
+            \cardbox{2. 정확도·안정성·복잡도 구분 (D9--D12, D17--D18)}{
+                \scriptsize
+                노드 배치와 경계조건은 보간 정확도에, 스케일링과 QR은 계산 안정성에 영향을 줌. 모델 복잡도는 검증 오차로 선택하되, 작은 검증 오차가 장기 외삽의 정확도를 보장하지는 않음.
             }
             \vspace{1.5mm}
-            \cardbox{3. 비선형 최소제곱과 변환 편향 (D13--D14, D16, D19)}{
-                \scriptsize 선형화 변환($1/v, \ln$)은 오차 분산을 왜곡해 편향을 유발하므로, 덧셈 잡음 환경에서는 Step Halving 또는 LM을 결합한 원본 스케일 최적화가 적합함.
+            \cardbox{3. 잡음 구조와 수렴 제어 (D13--D14, D16, D19)}{
+                \scriptsize
+                역수·로그 변환은 최소화하는 오차를 바꾸므로, 잡음 구조에 맞는 피팅 척도를 선택해야 함. Step Halving과 LM은 나쁜 초기값으로 인한 GN의 발산을 완화함.
             }
         \end{column}
-        \begin{column}{0.43\textwidth}
+        \begin{column}{0.44\textwidth}
             \cardbox{후속 개선 방향 (What We Would Do Next)}{
                 \scriptsize
-                \begin{itemize}\setlength{\itemsep}{4pt}
-                    \item \textbf{다중 시점 후향 검증:} 2020년 단일 시점 외삽 대신 과거 구간(예: 1990년까지 학습 후 2000·2010년 예측)과 로지스틱 LOOCV 비교
-                    \item \textbf{직교 다항식 기저 도입:} 단항식 대신 \textbf{Chebyshev / Legendre 기저}를 사용해 Vandermonde 조건수 폭발 근본 완화
-                    \item \textbf{자동 정규화 파라미터 선택:} Ridge와 평활 스플라인의 $\lambda$를 수동 탐색 대신 \textbf{GCV(일반화 교차검증)}로 자동화
+                \begin{itemize}\setlength{\itemsep}{3.5pt}
+                    \item \textbf{다중 시점 후향 검증:} 2020년 단일 시점 외삽 외에, 과거 기준 시점(1990·2000년) 이후를 예측하는 롤링 검증 및 로지스틱 LOOCV 수행
+                    \item \textbf{직교 다항식 기저 도입:} 단항식 대신 \textbf{Chebyshev / Legendre 기저}를 사용해 Vandermonde 조건수 문제 완화
+                    \item \textbf{자동 정규화 선택:} 수동 탐색 대신 \textbf{GCV(일반화 교차검증)}로 Ridge·평활 스플라인의 $\lambda$ 자동 선택
                 \end{itemize}
             }
         \end{column}
     \end{columns}
     \vspace{2.5mm}
-    {\color{ForestGreen}\textbf{$\blacksquare$ 결론:}} {\footnotesize 수치 근사에서는 알고리즘의 복잡도나 다항식 차수보다 \textbf{노드 배치, 경계 조건, 변수 스케일링, 그리고 잡음 구조에 맞는 오차 척도 설정}이 해의 정확도를 좌우한다.}\par\vspace{1.2mm}
-
+    \footnotesize
+    \textbf{\color{ForestGreen}$\blacksquare$ 결론:} 단순히 다항식 차수를 높이는 것만으로는 정확도가 보장되지 않으며, \textbf{노드 배치, 경계 조건, 변수 스케일링, 잡음 구조에 맞는 척도 선택}이 해의 정확도를 좌우함.
 \end{frame}
 
 % ==================================================
