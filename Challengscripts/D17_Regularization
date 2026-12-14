@@ -1,1 +1,261 @@
+# D17 (Challenge): 12차 다항식의 Ridge(Tikhonov) 회귀
+#   min ||Vc - y||^2 + lam * ||c||^2
+# - lam(λ)에 따른 계수 경로를 그리고, LOOCV로 lam을 선택한다.
+# - 데이터, 스케일링, 최소제곱 풀이는 D11/D12와 동일하게 팀의 D7 코드를 그대로 사용한다.
 
+# [전체 흐름]
+#   1) 데이터 준비 (D11/D12와 같음, 스케일한 연도 tau 사용)
+#   2) ridge_fit      : 확장 행렬 + D7 QR로 Ridge 계수 계산
+#      ridge_loocv    : 점 하나씩 빼고 Ridge 피팅 -> 뺀 점 예측 오차^2 의 평균
+#   3) 검증 [1]~[4]   : 구현이 맞는지 확인 (보고서에는 한 줄 요약만)
+#   4) lam 격자에서 계수 경로와 LOOCV 계산 -> 최소 LOOCV인 lam* 선택, LOOCV의 국소 최솟값도 모두 찾음
+#   5) 비교 표: 12차 OLS(lam=0) / 12차 Ridge(국소 최솟값마다) / D12에서 고른 3차 OLS
+#   6) 그림 3개: 계수 경로, LOOCV vs lam, 2030년까지의 외삽
+import os
+import sys
+import numpy as np
+import matplotlib.pyplot as plt
+
+np.random.seed(42)
+
+try:
+    BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+except NameError:
+    BASE_DIR = os.getcwd()
+sys.path.append(BASE_DIR)
+FIG_DIR = os.path.join(BASE_DIR, "figures")
+os.makedirs(FIG_DIR, exist_ok=True)
+
+# D7 함수 불러오기
+# 사용하는 D7 함수:
+#   vandermonde(t, m)               : i행이 [1, t_i, ..., t_i^m] 인 행렬
+#   least_squares_householder(A, b) : Householder QR로 min ||Ac - b|| 풀기
+#   gaussian_elimination(A, b)      : 정사각 연립방정식 Ax = b 풀기 (검증 [2]에서만 사용)
+#   loocv(t, y, m, method)          : OLS의 LOOCV (비교용 3차, 12차 값 계산에 사용)
+try:
+    from src.least_squares import (vandermonde, least_squares_householder,
+                                   gaussian_elimination, loocv)
+except ImportError:
+    pass
+
+
+# ---------------------------------------------------------------
+# 1) 데이터 (Set D 1.1절, D11/D12와 동일). 2020년 값은 외삽 검증에만 사용
+# ---------------------------------------------------------------
+years = np.arange(1790, 2011, 10, dtype=float)          # 1790~2010, N = 23
+pop = np.array([3.929, 5.308, 7.240, 9.638, 12.866, 17.069, 23.192,
+                31.443, 38.558, 50.189, 62.980, 76.212, 92.228, 106.022,
+                123.203, 132.165, 151.326, 179.323, 203.302, 226.542,
+                248.710, 281.422, 308.746])
+POP_2020 = 331.449
+M = 12          # 12차 다항식
+M_D12 = 3       # D12에서 LOOCV로 고른 차수 (비교용)
+
+
+def scale(t):
+    # tau = (t - 1900) / 110 : [1790, 2010] -> [-1, 1]  (D11 결론: 반드시 스케일해서 사용)
+    return (np.asarray(t, dtype=float) - 1900.0) / 110.0
+
+
+tau = scale(years)
+N = len(years)
+
+
+# ---------------------------------------------------------------
+# 2) Ridge 풀이와 Ridge용 LOOCV (직접 구현)
+# ---------------------------------------------------------------
+def ridge_fit(t, y, m, lam):
+    # Ridge 문제를 "확장된 보통 최소제곱 문제"로 바꿔서 D7의 QR로 푼다.
+    # 참고: 문제 식 그대로 절편 c0 에도 벌점을 준다.
+    V = vandermonde(t, m)                      # N x (m+1)
+    P = np.sqrt(lam) * np.eye(m + 1)           # np.eye(k): k x k 단위행렬
+    A = np.vstack([V, P])                      # np.vstack: 행렬을 위아래로 이어 붙임
+    b = np.concatenate([np.asarray(y, dtype=float), np.zeros(m + 1)])   # y 아래에 0을 (m+1)개 붙임
+    return least_squares_householder(A, b)
+
+
+def ridge_loocv(t, y, m, lam):
+    # D7의 loocv와 같은 구조. 차이는 피팅을 ridge_fit 으로 한다는 것뿐.
+    #   LOOCV(lam) = (1/N) * sum_i ( y_i - yhat_(-i) )^2
+    #   yhat_(-i) : i번째 점을 뺀 나머지로 Ridge 피팅한 다항식의 t_i 에서의 값
+    t = np.asarray(t, dtype=float)
+    y = np.asarray(y, dtype=float)
+    errors_squared = []
+    for i in range(len(t)):
+        keep = np.arange(len(t)) != i          # i번째만 False 인 마스크 (i번째 점 제외)
+        c = ridge_fit(t[keep], y[keep], m, lam)
+        pred = vandermonde([t[i]], m)[0] @ c   # 뺀 점에서의 예측값
+        errors_squared.append((y[i] - pred) ** 2)
+    return float(np.mean(errors_squared))
+
+
+def predict(c, year, m):
+    # 연도(원래 단위)를 스케일한 뒤 다항식 값을 계산
+    return vandermonde(scale(year), m) @ c
+
+
+# ---------------------------------------------------------------
+# 3) 구현 검증 (보고서에는 "검증 완료" 한 줄만 쓰고 수치는 넣지 않아도 됨)
+# ---------------------------------------------------------------
+print("=" * 72)
+print("D17 구현 검증")
+print("=" * 72)
+V12 = vandermonde(tau, M)
+c_ols = least_squares_householder(V12, pop)              # 12차 OLS (D12와 같은 계수)
+
+# [1] lam 이 아주 작으면 Ridge 해가 OLS 해와 같아져야 한다 (lam -> 0 극한)
+c_tiny = ridge_fit(tau, pop, M, 1e-14)
+print(f"[1] lam=1e-14 Ridge vs OLS(QR)     rel. diff = "
+      f"{np.linalg.norm(c_tiny - c_ols) / np.linalg.norm(c_ols):.2e}")
+
+# [2] 확장 QR 해가 Ridge 정규방정식 (V^T V + lam I)c = V^T y 의 해와 같아야 한다
+#     (lam 이 적당히 커서 정규방정식도 잘 풀리는 경우에서 비교)
+lam_chk = 1e-3
+c_aug = ridge_fit(tau, pop, M, lam_chk)
+c_ne = gaussian_elimination(V12.T @ V12 + lam_chk * np.eye(M + 1), V12.T @ pop)
+print(f"[2] lam=1e-3 확장 QR vs 정규방정식  rel. diff = "
+      f"{np.linalg.norm(c_aug - c_ne) / np.linalg.norm(c_ne):.2e}")
+
+# [3] [참조] numpy.linalg.lstsq 를 같은 확장 행렬에 적용한 결과와 비교 (검증용으로만 사용)
+A_chk = np.vstack([V12, np.sqrt(lam_chk) * np.eye(M + 1)])
+b_chk = np.concatenate([pop, np.zeros(M + 1)])
+c_ref = np.linalg.lstsq(A_chk, b_chk, rcond=None)[0]
+print(f"[3] [참조] lam=1e-3 확장 QR vs numpy lstsq  rel. diff = "
+      f"{np.linalg.norm(c_aug - c_ref) / np.linalg.norm(c_ref):.2e}")
+
+# [4] Ridge LOOCV 반복문을 hat matrix 공식으로 확인
+#     H = V (V^T V + lam I)^{-1} V^T ,  LOOCV = (1/N) sum ( r_i / (1 - H_ii) )^2
+#     (V^T V + lam I) X = V^T 를 열마다 가우스 소거로 풀어 X 를 얻고 H = V X
+K = V12.T @ V12 + lam_chk * np.eye(M + 1)
+X = np.column_stack([gaussian_elimination(K, V12.T[:, j]) for j in range(N)])
+H = V12 @ X
+r = pop - V12 @ c_aug                                     # 전체 데이터로 피팅한 잔차
+cv_hat = np.mean((r / (1.0 - np.diag(H))) ** 2)           # np.diag(H): H 의 대각 원소
+cv_loop = ridge_loocv(tau, pop, M, lam_chk)
+print(f"[4] lam=1e-3 LOOCV 반복문 vs hat 공식  rel. diff = "
+      f"{abs(cv_loop - cv_hat) / cv_hat:.2e}")
+
+
+# ---------------------------------------------------------------
+# 4) lam 격자에서 계수 경로와 LOOCV 계산
+# ---------------------------------------------------------------
+# np.logspace(a, b, k): 10^a 부터 10^b 까지 로그 간격으로 k개 (여기서는 한 자릿수당 5개)
+lams = np.logspace(-12, 2, 71)
+coefs = []      # 각 lam 에서의 계수 13개
+cv_ridge = []   # 각 lam 에서의 LOOCV (MSE)
+train = []      # 각 lam 에서의 학습 RMS ||Vc - y|| / sqrt(N)
+for lam in lams:
+    c = ridge_fit(tau, pop, M, lam)
+    coefs.append(c)
+    cv_ridge.append(ridge_loocv(tau, pop, M, lam))
+    train.append(np.linalg.norm(V12 @ c - pop) / np.sqrt(N))
+coefs = np.array(coefs)          # 크기: (lam 개수) x 13
+cv_ridge = np.array(cv_ridge)
+train = np.array(train)
+
+k_best = int(np.argmin(cv_ridge))   # np.argmin: 가장 작은 값의 위치(인덱스) -> 과제 지정대로 고른 lam*
+lam_best = lams[k_best]
+
+# LOOCV 곡선의 국소 최솟값(양옆보다 작은 점)을 모두 찾는다.
+# LOOCV가 U자 하나가 아니라 골짜기가 여러 개일 수 있으므로, 전역 최솟값만 보고 끝내지 않고
+# 모든 골짜기를 표와 그림에 함께 보여 준다 (어느 하나를 임의로 고르지 않기 위함).
+k_local = [k for k in range(1, len(lams) - 1)
+           if cv_ridge[k] < cv_ridge[k - 1] and cv_ridge[k] < cv_ridge[k + 1]]
+
+print()
+print("=" * 72)
+print("lam 격자 일부 (5개마다 출력)")
+print("=" * 72)
+print(f"{'lam':>10} | {'||c||':>12} | {'train RMS':>10} | {'LOOCV RMS':>10}")
+for k in range(0, len(lams), 5):
+    print(f"{lams[k]:10.1e} | {np.linalg.norm(coefs[k]):12.4e} | "
+          f"{train[k]:10.3f} | {np.sqrt(cv_ridge[k]):10.3f}")
+print(f"\nLOOCV 전역 최소: lam* = {lam_best:.1e}  (LOOCV RMS {np.sqrt(cv_ridge[k_best]):.3f})")
+print("LOOCV 국소 최솟값들:")
+for k in k_local:
+    print(f"   lam = {lams[k]:.1e}   LOOCV RMS = {np.sqrt(cv_ridge[k]):.3f}")
+
+
+# ---------------------------------------------------------------
+# 5) 비교 표: 12차 OLS / 12차 Ridge(lam*) / D12의 3차 OLS
+# ---------------------------------------------------------------
+c3 = least_squares_householder(vandermonde(tau, M_D12), pop)
+rows = [("12th-degree OLS (lam=0)", c_ols, M, loocv(tau, pop, M, method="qr"))]
+# LOOCV 국소 최솟값마다 Ridge 결과를 한 줄씩 추가 (전역 최소에는 * 표시)
+for k in k_local:
+    mark = "*" if k == k_best else ""
+    rows.append((f"12th-degree Ridge (lam={lams[k]:.1e}){mark}", coefs[k], M, cv_ridge[k]))
+rows.append((f"{M_D12}rd-degree OLS (D12)", c3, M_D12, loocv(tau, pop, M_D12, method="qr")))
+print()
+print("=" * 96)
+print("비교 표 (단위: 백만 명)")
+print("=" * 96)
+print(f"{'Model':<34} | {'||c||':>10} | {'train RMS':>9} | {'LOOCV RMS':>9} | "
+      f"{'2020 pred':>9} | {'|err|':>7} | {'2030 pred':>9}")
+for name, c, m, cv in rows:
+    tr = np.linalg.norm(vandermonde(tau, m) @ c - pop) / np.sqrt(N)
+    p20 = predict(c, [2020], m)[0]
+    p30 = predict(c, [2030], m)[0]
+    print(f"{name:<34} | {np.linalg.norm(c):10.3e} | {tr:9.3f} | {np.sqrt(cv):9.3f} | "
+          f"{p20:9.3f} | {abs(p20 - POP_2020):7.3f} | {p30:9.3f}")
+print("* 표시: LOOCV 전역 최솟값 (과제 지정 방식으로 고른 lam*)")
+
+
+# ---------------------------------------------------------------
+# 6) 그림
+# ---------------------------------------------------------------
+# 그림 1: 계수 경로. 계수 13개(c_0 ~ c_12)를 lam 에 대해 그린다.
+#   - 색은 계수의 차수 k (0~12)를 연한색 -> 진한색으로 나타냄 (선이 13개라 범례 대신 컬러바 사용)
+#   - x축 로그 눈금, 세로 점선은 LOOCV의 국소 최솟값들
+fig, ax = plt.subplots(figsize=(6.5, 4))
+cmap = plt.get_cmap("viridis")                 # 순서가 있는 값(차수)에 쓰는 단일 계열 색상표
+for k in range(M + 1):
+    ax.semilogx(lams, coefs[:, k], color=cmap(k / M), lw=1.5)   # semilogx: x축만 로그
+ax.axhline(0.0, color="gray", lw=0.8)
+for k in k_local:                                 # LOOCV 국소 최솟값 위치에 세로 점선
+    ax.axvline(lams[k], color="gray", ls="--", lw=1)
+sm = plt.cm.ScalarMappable(cmap=cmap, norm=plt.Normalize(0, M))  # 컬러바용 색-값 대응
+fig.colorbar(sm, ax=ax, label="coefficient index k  ($c_k$)")
+ax.set_xlabel("$\\lambda$")
+ax.set_ylabel("coefficient value")
+ax.set_title("Ridge coefficient paths (degree 12, scaled $\\tau$)")
+fig.tight_layout()
+fig.savefig(os.path.join(FIG_DIR, "d17_coef_path.png"), dpi=200)
+plt.show()
+
+# 그림 2: 학습 RMS와 LOOCV RMS vs lam (둘 다 '백만 명' 단위라 한 축에 그림)
+#   - 가로 점선: 비교 기준 (12차 OLS, D12의 3차 OLS 의 LOOCV RMS)
+fig, ax = plt.subplots(figsize=(6, 4))
+ax.loglog(lams, train, "o-", ms=3, label="training RMS")        # loglog: x, y 모두 로그
+ax.loglog(lams, np.sqrt(cv_ridge), "s-", ms=3, label="LOOCV RMS")
+ax.axhline(np.sqrt(rows[0][3]), color="gray", ls=":", lw=1)   # rows[0] = 12차 OLS
+ax.text(lams[0], np.sqrt(rows[0][3]) * 1.1, "OLS m=12 (LOOCV)", color="gray", fontsize=8)
+ax.axhline(np.sqrt(rows[-1][3]), color="gray", ls="-.", lw=1)  # rows[-1] = D12의 3차 OLS
+ax.text(lams[0], np.sqrt(rows[-1][3]) * 0.8, f"OLS m={M_D12} (LOOCV)", color="gray", fontsize=8)
+for k in k_local:                                 # LOOCV 국소 최솟값 위치에 세로 점선
+    ax.axvline(lams[k], color="gray", ls="--", lw=1)
+ax.set_xlabel("$\\lambda$")
+ax.set_ylabel("error (millions)")
+ax.set_title("Training vs LOOCV error (Ridge, degree 12)")
+ax.legend()
+fig.tight_layout()
+fig.savefig(os.path.join(FIG_DIR, "d17_loocv.png"), dpi=200)
+plt.show()
+
+# 그림 3: 세 모델의 곡선을 2030년까지 연장 (1000점 격자)
+tt = np.linspace(1790, 2030, 1000)
+fig, ax = plt.subplots(figsize=(6, 4))
+ax.plot(years, pop, "ko", ms=4, label="data 1790-2010")
+ax.plot([2020], [POP_2020], "r*", ms=12, label="held-out 2020")
+for name, c, m, _ in rows:                        # 비교 표의 모든 모델을 같은 축에 그림
+    style = "--" if m == M_D12 else "-"
+    ax.plot(tt, predict(c, tt, m), style, lw=1.5, label=name)
+ax.axvspan(2010, 2030, color="gray", alpha=0.12)   # 외삽 구간
+ax.set_ylim(-50, 450)
+ax.set_xlabel("year")
+ax.set_ylabel("population (millions)")
+ax.set_title("OLS vs Ridge fits extrapolated to 2030")
+ax.legend(fontsize=8)
+fig.tight_layout()
+fig.savefig(os.path.join(FIG_DIR, "d17_extrapolation.png"), dpi=200)
+plt.show()
